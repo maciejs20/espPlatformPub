@@ -1,0 +1,9 @@
+{
+  "name": "time_zones",
+  "version": "0.1.0",
+  "description": "Time zones: the list of the CLU TimeZone feature enum. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

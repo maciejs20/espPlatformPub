@@ -1,0 +1,9 @@
+{
+  "name": "settings_contract",
+  "version": "0.1.0",
+  "description": "The concept a product's settings struct meets for the shared network and web code: field names and types. Only a concept, usable from any task. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

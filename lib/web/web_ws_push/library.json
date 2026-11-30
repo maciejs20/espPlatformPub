@@ -1,0 +1,12 @@
+{
+  "name": "web_ws_push",
+  "version": "0.1.0",
+  "description": "Decisions of the WebSocket status push: client table, cap, handshake and origin check, push due, ping and timeout, client frames, frame header, log once per kind. Pure logic; the table and the log are owned by one task (no lock), the free functions are safe from any thread.",
+  "dependencies": [
+    { "name": "captive_host" }
+  ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

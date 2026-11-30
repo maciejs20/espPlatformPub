@@ -1,0 +1,10 @@
+{
+  "name": "notify_api",
+  "version": "0.1.0",
+  "description": "Fault notifier web API (sms-alerts.md §GUI): settings JSON and patch under product key names, stored file state, catalogue JSON, status body composition, request decisions and route access. Pure functions on values: not thread-safe objects, the caller owns its copies.",
+  "dependencies": [ { "name": "notify_policy" }, { "name": "notify_service" }, { "name": "web_session" } ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

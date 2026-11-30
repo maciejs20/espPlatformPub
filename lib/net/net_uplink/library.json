@@ -1,0 +1,9 @@
+{
+  "name": "net_uplink",
+  "version": "0.1.0",
+  "description": "Network uplink decisions: which link carries the panel (Ethernet or Wi-Fi station), when the access point runs, service mode at boot. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "net_ap_log",
+  "version": "0.1.0",
+  "description": "Log of the configuration AP's clients, pure logic: reason texts, outcome, line format and the collapsing of repeated attempts per client. Collapser has one owner, the net task; not thread-safe. Tests: test_net_ap_log.",
+  "dependencies": [
+    { "name": "net_text" },
+    { "name": "net_wifi_roam" }
+  ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

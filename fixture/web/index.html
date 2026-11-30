@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- The fixture product's page (docs/contract.md section 12): the head lines and the skeleton the shell needs, one
+     section per entry of the section table in js/fixture_page.js; no token, base rule or shell rule of its own. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1018">
+<title>Urządzenie</title>
+<link rel="icon" href="data:,">
+<script>/* theme before the first paint (contract 12.1): dark unless "light" or "auto" is stored */
+  try { const m = localStorage.getItem('theme'); const r = document.documentElement;
+    r.dataset.themeMode = m === 'light' || m === 'auto' ? m : 'dark';
+    r.dataset.theme = m === 'light' || (m === 'auto' && !matchMedia('(prefers-color-scheme: dark)').matches)
+      ? 'light' : 'dark'; } catch (e) { /* storage blocked: dark */ }</script>
+<link rel="stylesheet" href="/platform.css">
+</head>
+<body>
+<a class="sr-only" href="#content">Przejdź do treści</a>
+<header id="shell-head"><a class="brand" href="#">Urządzenie</a>
+  <span class="head-extra"><span class="msg ok">Online</span><span class="msg">v1.2.3</span></span></header>
+<nav id="shell-nav" aria-label="Sekcje"></nav>
+<main id="content">
+  <section data-section="overview" hidden>
+    <h2>Przegląd</h2>
+    <div class="card"><h3>Stan</h3><p class="msg ok">Wszystko działa.</p></div>
+  </section>
+  <section data-section="objects" hidden>
+    <h2>Obiekty</h2>
+    <div class="card" id="obj-card"></div>
+  </section>
+  <section data-section="settings" hidden>
+    <h2>Ustawienia</h2>
+    <form class="card needs-auth" id="set-form" novalidate></form>
+  </section>
+  <section data-section="network" hidden>
+    <h2>Sieć</h2>
+    <div class="card"><h3>Wi-Fi</h3><p>Połączono, sygnał dobry.</p></div>
+  </section>
+  <section data-section="system" hidden>
+    <h2>System</h2>
+    <div class="card"><h3>Wersja</h3><p class="num">0.0.0</p>
+      <button type="button" class="danger needs-auth" id="restart">Uruchom ponownie</button></div>
+  </section>
+  <section data-section="notify" hidden>
+    <h2>Powiadomienia</h2>
+    <div id="notify-page"></div>
+  </section>
+  <section data-section="log" hidden>
+    <h2>Dziennik</h2>
+    <div class="card"><p>Dziennik zdarzeń urządzenia.</p></div>
+  </section>
+</main>
+<nav id="shell-bar" aria-label="Sekcje"></nav>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <h2 id="dlg-title"></h2><div id="dlg-body"></div>
+  <div id="dlg-confirm" class="dlg-confirm" hidden><label id="dlg-input-label" for="dlg-input"></label>
+    <input id="dlg-input" autocomplete="off"></div>
+  <div class="row"><button value="cancel">Anuluj</button><button id="dlg-ok" class="primary">OK</button></div>
+</dialog>
+<!-- SCRIPTS -->
+<script src="js/util.js"></script>
+<script src="js/ota.js"></script>
+<script src="js/log.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/notify_texts.js"></script>
+<script src="js/notify_view.js"></script>
+<script src="js/notify_page.js"></script>
+<script src="js/fixture_page.js"></script>
+<!-- /SCRIPTS -->
+</body>
+</html>

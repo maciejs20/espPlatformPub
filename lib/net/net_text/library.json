@@ -1,0 +1,9 @@
+{
+  "name": "net_text",
+  "version": "0.1.0",
+  "description": "Text of network addresses (dotted IPv4, MAC) written into fixed buffers, without Arduino String. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

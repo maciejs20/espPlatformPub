@@ -1,0 +1,22 @@
+{
+ "catalog": [
+  {
+   "code": "LINK_DOWN",
+   "text": "brak połączenia",
+   "source": "fixture",
+   "severity": "critical",
+   "chosen": "critical",
+   "enabled": true,
+   "selectable": true
+  },
+  {
+   "code": "DISK_FULL",
+   "text": "pełny dysk",
+   "source": "fixture",
+   "severity": "warning",
+   "chosen": "error",
+   "enabled": true,
+   "selectable": true
+  }
+ ]
+}

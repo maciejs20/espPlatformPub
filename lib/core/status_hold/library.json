@@ -1,0 +1,9 @@
+{
+  "name": "status_hold",
+  "version": "0.1.0",
+  "description": "Keeps the last good copy of a status snapshot when a read did not get the lock (Z-152). Header only, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

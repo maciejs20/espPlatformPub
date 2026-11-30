@@ -1,0 +1,9 @@
+{
+  "name": "net_phy",
+  "version": "0.1.0",
+  "description": "Ethernet PHY register decoding for the link change log (LAN8720A): the PHY state after a link loss and the register text. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

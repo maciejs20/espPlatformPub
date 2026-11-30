@@ -1,0 +1,9 @@
+{
+  "name": "web_load",
+  "version": "0.1.0",
+  "description": "Load bounds of the panel web server: the idle floor pacing of the httpd task and the freshness rule of the /api/status reply cache (Z-726), the decisions of a bounded reply send (Z-232). Pure logic, no hardware; each object belongs to one task.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "core_fs_recovery",
+  "version": "0.1.0",
+  "description": "Whether a LittleFS partition that does not mount is formatted or left unmounted (Z-870, op. 2026-10-28): format only a blank or confirmed corrupt partition. Pure logic, no hardware, no shared state (any task).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,16 @@
+# Partition table - 16 MB flash, two OTA app slots, no asset partition (boards without the "assets" feature).
+# Used by esp32s3-devkit-n16r8 (0.2.33). A change of the table must be flashed over USB (OTA does
+# not change partitions); the operator flashes by bin/<env>/FLASH_USB.txt, never with pio upload (project rules
+# chapter 10).
+#
+# app0/app1   - two OTA slots of 5 MB each, same offsets as 16mb_ota_assets.csv,
+# storage     - LittleFS mounted at /fs (core_fs::init(), D-25), takes the 2 MB the asset partition has in
+#               16mb_ota_assets.csv,
+# coredump    - memory dump after a crash (downloaded through the web: /api/coredump).
+# Name,    Type, SubType,  Offset,   Size,     Flags
+nvs,       data, nvs,      0x9000,   0x5000,
+otadata,   data, ota,      0xE000,   0x2000,
+app0,      app,  ota_0,    0x10000,  0x500000,
+app1,      app,  ota_1,    0x510000, 0x500000,
+storage,   data, spiffs,   0xA10000, 0x5E0000,
+coredump,  data, coredump, 0xFF0000, 0x10000,

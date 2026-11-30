@@ -1,0 +1,9 @@
+{
+  "name": "core_product_switch",
+  "version": "0.1.0",
+  "description": "Cross-product switch decision (op. 2026-11-02): keep, write the product id, or erase the data of another product after an OTA from it, and the compile-time check of the product data. Pure logic, no hardware, no shared state (any task).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

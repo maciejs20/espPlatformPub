@@ -1,0 +1,9 @@
+{
+  "name": "core_file_replace",
+  "version": "0.1.0",
+  "description": "Atomic file replacement through C stdio (temp file, checked close, rename) and removal of a leftover temp file at start. Works on any VFS path (LittleFS on the device, the host file system in native tests). No state; thread-safe as long as the caller serialises writers of one path.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

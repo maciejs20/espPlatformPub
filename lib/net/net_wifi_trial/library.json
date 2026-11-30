@@ -1,0 +1,9 @@
+{
+  "name": "net_wifi_trial",
+  "version": "0.1.0",
+  "description": "Wi-Fi setup wizard trial, pure logic: the states of one trial connection with new station credentials (connect, save, restart, failure reasons), its deadline and the checks of the SSID and password. Trial has one owner, the net task; not thread-safe. Tests: test_net_wifi_trial.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

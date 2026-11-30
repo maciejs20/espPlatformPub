@@ -1,0 +1,35 @@
+# SDK overrides for the esp32s3 libraries of the own Arduino SDK package esp32-3.3.8-h-panel (Z-877, Z-921).
+# Read by scripts/build/build_sdk.sh, appended to the builder's configs/defconfig.esp32s3; every other SDK option keeps
+# the base value. One CONFIG_ line per override.
+# Socket limit: CLU TCP port 2001 (30 clients + listener), httpd (6 + 2), UDP, telnet, MQTT, Modbus TCP (4) and the
+# startupPortal client need 47 sockets; FD_SETSIZE 64 - 48 leaves 16 file descriptors for VFS (files, UART, console).
+CONFIG_LWIP_MAX_SOCKETS=48
+# Every socket may be an active TCP connection; the base limit of 16 would cap TCP below the socket limit.
+CONFIG_LWIP_MAX_ACTIVE_TCP=48
+# The rest is the setup of Espressif's high_perf package esp32-3.2.0-h, which keeps an RGB display stable under Wi-Fi
+# (measured on the board on that package) and which Arduino 3.3.8 does not ship. -O2 as in its defconfig.esp32s3.
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# Its cache sizes: the 3.3.8 base has 32 KB + 64 KB for ESP-SR, which the firmware does not use and which would take
+# 48 KB of internal RAM. The 64 B data cache line is already in the base.
+CONFIG_ESP32S3_INSTRUCTION_CACHE_16KB=y
+CONFIG_ESP32S3_DATA_CACHE_32KB=y
+# Off in that package; the 3.3.8 base turns it on (display.h explains the effect of the missing restart).
+CONFIG_LCD_RGB_RESTART_IN_VSYNC=n
+# Lets the platform CPU clock function use esp_pm_configure, which answers NOT_SUPPORTED without it (op. 2026-11-01).
+# No tickless idle and no light sleep: a product that never calls the function keeps its fixed start-up clock.
+CONFIG_PM_ENABLE=y
+# No routing between interfaces: a client of the open configuration AP must not reach the LAN (Z-960); NAT
+# (CONFIG_LWIP_IPV4_NAPT) depends on it and goes with it.
+CONFIG_LWIP_IP_FORWARD=n
+# Package .4 (operator, 2026-11-13). Time spent in each power management mode (the CPU clock in the automatic mode),
+# read through esp_pm_dump_locks; a few esp_timer reads per mode switch.
+CONFIG_PM_PROFILING=y
+# mbedTLS buffers and contexts in PSRAM: one TLS connection takes about 40 KB, a quarter of the free internal RAM. The
+# kept esp32s3 variant (qio_opi) always has octal PSRAM.
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+# Lets EXT_RAM_BSS_ATTR place a large static object in PSRAM; nothing moves without the attribute.
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+# TCP window and send buffer of two segments each way doubled (5760 and 5744 B): the window capped a transfer at about
+# 148 KB/s at a 39 ms round trip; the buffers come from PSRAM (CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP).
+CONFIG_LWIP_TCP_WND_DEFAULT=11520
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11488

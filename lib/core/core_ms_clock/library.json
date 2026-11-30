@@ -1,0 +1,9 @@
+{
+  "name": "core_ms_clock",
+  "version": "0.1.0",
+  "description": "Deadline and age tests on a wrapping 32-bit millisecond clock (millis(), FreeRTOS ticks in ms). Header only, no hardware, no state; any thread.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

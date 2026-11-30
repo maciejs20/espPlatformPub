@@ -1,0 +1,1760 @@
+/* Shared style sheet of the device page (docs/contract.md 12, design record web/design.md): the design tokens, then
+   the rules of what the shared page scripts generate (web/js/util.js, ota.js, log.js, memory.js).  Loaded before the
+   product's style sheet, which defines no shared token.  Dark is the default theme (tokens on :root); light redefines
+   the colour tokens under :root[data-theme="light"] (op. 2026-11-07, web/design.md).  Colours only in the two token
+   blocks; every rule below reads tokens. */
+
+/* ------------------------------------------------------------------ tokens: dark theme (default) */
+
+:root {
+  /* surfaces: bg (page) < housing (cards) < cover (floating); well = inset controls, nav = side navigation */
+  --bg: #0b1018;
+  --housing: #121a26;
+  --cover: #172231;
+  --well: #0b121c;
+  --nav: #0e151f;
+  /* page backdrop (a glow at the top right), card fill, header fill (under a blur), current side link (0.13.0) */
+  --backdrop: radial-gradient(circle at 80% 0, #17243a 0, var(--bg) 36%);
+  --housing-fill: linear-gradient(145deg, #141d2a, #111923);
+  --head-fill: #101721ed;
+  --nav-current: #1c2d48;
+  /* card title band and the summary of a help card (0.13.1): visible on the card fill in both themes */
+  --band: var(--cover);
+  /* text: primary, secondary, tertiary (meta), quaternary (disabled only, no contrast claim) */
+  --ink: #e8edf5;
+  --ink-2: #c3ccd8;
+  --ink-3: #93a1b5;
+  --ink-4: #5e6b7e;
+  /* rules: soft separators inside cards, standard edges, strong control outlines */
+  --rule-soft: #1b2636;
+  --rule: #263346;
+  --rule-strong: #334258;
+  /* the one accent: actions, focus, selection */
+  --signal: #4d8dff;
+  --signal-hover: #75a8ff;
+  --on-signal: #06101f;
+  --signal-wash: rgba(77, 141, 255, 0.16);
+  /* state: lamp colours, their text and their washes */
+  --led-ok: #35d08b;
+  --led-warn: #f2b84b;
+  --led-fault: #f16f74;
+  --ok-ink: #35d08b;
+  --warn-ink: #f2b84b;
+  --fault-ink: #f16f74;
+  --ok-wash: #173b2b;
+  --warn-wash: #3b301c;
+  --fault-wash: #3a1e27;
+  /* fault surface (0.35.0): the gradient of a block that reports a fault (.fault-card) */
+  --fault-fill: linear-gradient(145deg, var(--fault-wash), var(--bg));
+  --on-fault: #1a0b0c;
+  /* buttons (0.13.0): filled secondary, filled destructive; the success toast */
+  --button: #24344a;
+  --button-rule: #354a67;
+  --button-ink: #dbe7f7;
+  --danger: #5c292e;
+  --danger-rule: #7a3a41;
+  --danger-ink: #ffced1;
+  --toast-ok: #244d39;
+  --toast-ok-rule: #3d805f;
+  --toast-ok-ink: var(--ink);
+  /* the shadow of floating layers, only for floating layers, and the scrim behind a dialog or sheet */
+  --lift: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(0, 0, 0, 0.62);
+  /* the resting shadow of a card (0.13.0), below the one of floating layers */
+  --card-shadow: 0 14px 36px #00000020;
+  /* the log console stays dark in both themes (terminal output): defined once here */
+  --console: #070b11;
+  --console-ink: #d7dde6;
+  --console-dim: #8592a3;
+  --console-err: #f28b7d;
+  --console-warn: #e9b95a;
+  --console-info: #8fb8ea;
+  --console-hover: rgba(255, 255, 255, 0.04);
+
+  /* aliases: the page plate (util.js reads it for meta theme-color) and the focus ring follow the theme */
+  --plate: var(--bg);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--signal);
+
+  /* type: system stack only, no web font; scale ratio ~1.2 from 15 px; 13 px is the smallest running text,
+     12 px only for uppercase legends */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  /* faces of headings and of figures (0.36.0): the running text face by default, a theme may change them */
+  --font-head: var(--font);
+  --font-figures: var(--font);
+  --fs-legend: 12px;
+  --fs-small: 13px;
+  --fs-body: 15px;
+  --fs-title: 18px;
+  --fs-head: 22px;
+  --fs-display: 26px;
+  --fs-page: 30px;
+
+  /* space: 4 px scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  /* density: card padding (24 px from 760 px), gap between cards, padding of a list or setting row */
+  --pad: 16px;
+  --gap: 16px;
+  --row-pad: 8px;
+
+  /* radius: controls < cards < dialog and sheet; chips (28 px tall) = half their height */
+  --r-control: 8px;
+  --r-panel: 14px;
+  --r-dialog: 14px;
+  --r-chip: 14px;
+  /* a status or kind tag of the product (0.36.0): a pill by default, a small box in the calm look */
+  --r-tag: 999px;
+
+  /* controls 44 px for touch, 34 px under a fine pointer (below); shell bars; the bottom safe area of a phone */
+  --control-h: 44px;
+  --bar-h: 56px;
+  --savebar-h: 0px; /* height of a pending save bar, set by saveBar() of shell.js (R04-39) */
+  --header-h: 52px; /* 70 px from 960 px (below) */
+  /* real header height, kept by shell.js (two rows below 560 px); the top of a product's sticky element */
+  --shell-head-h: var(--header-h);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* side navigation from 960 px; content column kept readable on a wide screen */
+  --nav-w: 250px;
+  --content-max: 1240px;
+
+  /* role weights (0.36.0), lowered by the calm look: field label and button, side link, brand (phone and from
+     960 px), section title, eyebrow; the case of table heads and the eyebrow */
+  --fw-label: 750;
+  --fw-nav: 650;
+  --fw-brand: 700;
+  --fw-brand-wide: 760;
+  --fw-page: 750;
+  --fw-eyebrow: 800;
+  --th-case: uppercase;
+  /* blur under the translucent header fill (0.36.0); the calm look has an opaque header without blur */
+  --head-blur: 14px;
+  /* track of a switch that is on, the raised segment of a chip group and the switch knob's shadow (0.37.0): the
+     accent and no shadow by default, Kryształ changes them */
+  --switch-on: var(--signal);
+  --seg-lift: none;
+  --knob-lift: none;
+
+  /* motion */
+  --t-fast: 120ms;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------ tokens: light theme (colours only) */
+
+:root[data-theme="light"] {
+  --bg: #e8eae7;
+  --housing: #f8f9f7;
+  --cover: #ffffff;
+  --well: #eef0ec;
+  --nav: #f1f2ef;
+  --backdrop: var(--bg);
+  --housing-fill: var(--housing);
+  --head-fill: rgba(232, 234, 231, 0.93);
+  --nav-current: var(--signal-wash);
+  --band: var(--well);
+  --ink: #1b1f23;
+  --ink-2: #444d55;
+  --ink-3: #5f6870;
+  --ink-4: #9aa1a7;
+  --rule-soft: rgba(27, 31, 35, 0.08);
+  --rule: rgba(27, 31, 35, 0.13);
+  --rule-strong: rgba(27, 31, 35, 0.26);
+  --signal: #1d5fae;
+  --signal-hover: #174f93;
+  --on-signal: #ffffff;
+  --signal-wash: rgba(29, 95, 174, 0.1);
+  --led-ok: #23864a;
+  --led-warn: #c27a06;
+  --led-fault: #c0341d;
+  --ok-ink: #1d6f3d;
+  --warn-ink: #855000;
+  --fault-ink: #a82c18;
+  --ok-wash: rgba(35, 134, 74, 0.1);
+  --warn-wash: rgba(194, 122, 6, 0.12);
+  --fault-wash: rgba(192, 52, 29, 0.09);
+  --fault-fill: linear-gradient(145deg, var(--fault-wash), var(--bg));
+  --on-fault: #ffffff;
+  --button: #ffffff;
+  --button-rule: var(--rule-strong);
+  --button-ink: var(--ink);
+  --danger: #fbe9e6;
+  --danger-rule: #e3a99f;
+  --danger-ink: var(--fault-ink);
+  --toast-ok: #e3f2e8;
+  --toast-ok-rule: var(--led-ok);
+  --toast-ok-ink: var(--ok-ink);
+  --lift: 0 0 0 1px rgba(27, 31, 35, 0.06), 0 8px 24px -8px rgba(27, 31, 35, 0.28);
+  --card-shadow: 0 8px 24px -12px rgba(27, 31, 35, 0.18);
+  --scrim: rgba(17, 20, 23, 0.5);
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ tokens: calm look (opt-in, 0.36.0)
+
+   A product that marks <html data-look="calm"> gets flat surfaces (no glow, gradient, resting shadow or header blur),
+   three weights (550 labels, nav, buttons; 650 headings), sentence-case heads and small radii (op. 2026-11-21,
+   web/design.md).  Placed after the light block so it wins over both themes; no colour literal, only token reads.
+   Without the attribute every value stays as before. */
+
+:root[data-look="calm"] {
+  --backdrop: var(--bg);
+  --housing-fill: var(--housing);
+  --fault-fill: var(--fault-wash);
+  --card-shadow: none;
+  --head-fill: var(--bg);
+  --head-blur: 0px;
+  --fw-label: 550;
+  --fw-nav: 550;
+  --fw-brand: 650;
+  --fw-brand-wide: 650;
+  --fw-page: 650;
+  --fw-eyebrow: 650;
+  --th-case: none;
+  --r-control: 4px;
+  --r-panel: 6px;
+  --r-dialog: 6px;
+  --r-chip: 4px;
+  --r-tag: 4px;
+}
+
+/* ------------------------------------------------------------------ tokens: theme Grafit (0.36.0)
+
+   Warm dark instrument panel: charcoal surfaces, ivory "engraving" as the accent, colour only on state lamps,
+   figures in the monospace face, small radii (op. 2026-11-21, web/design.md).  Chosen only from the product's theme
+   sheet (hook themeSheet); nothing in a product without it matches.  After the calm block, so it wins over it. */
+
+:root[data-theme="graphite"] {
+  --bg: #161513;
+  --housing: #1d1c19;
+  --cover: #262420;
+  --well: #121110;
+  --nav: #191816;
+  --backdrop: var(--bg);
+  --housing-fill: var(--housing);
+  --head-fill: var(--bg);
+  --nav-current: #26241f;
+  --band: #23211d;
+  --ink: #ece6da;
+  --ink-2: #c8c0b2;
+  --ink-3: #9d9586;
+  --ink-4: #615b51;
+  --rule-soft: #26241f;
+  --rule: #33302a;
+  --rule-strong: #6b655a;
+  --signal: #eadcbe;
+  --signal-hover: #fff2d6;
+  --on-signal: #161513;
+  --signal-wash: rgba(234, 220, 190, 0.1);
+  --led-ok: #7ccb8c;
+  --led-warn: #e8aa45;
+  --led-fault: #f07a5c;
+  --ok-ink: #7ccb8c;
+  --warn-ink: #e8aa45;
+  --fault-ink: #f07a5c;
+  --ok-wash: #1e2b21;
+  --warn-wash: #30281a;
+  --fault-wash: #35211c;
+  --fault-fill: var(--fault-wash);
+  --on-fault: #1a0d09;
+  --button: #2b2925;
+  --button-rule: #4a463e;
+  --button-ink: #ece6da;
+  --danger: #3b221c;
+  --danger-rule: #6b3528;
+  --danger-ink: #ffcdbf;
+  --toast-ok: #25331f;
+  --toast-ok-rule: #4f7f55;
+  --toast-ok-ink: var(--ink);
+  --lift: 0 0 0 1px #000000a0, 0 12px 28px -12px #000000c0;
+  --card-shadow: none;
+  --scrim: rgba(10, 9, 8, 0.72);
+  --console: #0f0e0c;
+  --r-control: 3px;
+  --r-panel: 4px;
+  --r-dialog: 6px;
+  --r-chip: 3px;
+  --font-figures: var(--mono);
+  --head-blur: 0px;
+  --r-tag: 2px;
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------ tokens: theme Tusz (0.36.0)
+
+   Japanese ink on unbleached paper: cards are areas, not boxes, marked by a brush stroke under their title; keisen
+   rules for rows and table heads; one indigo accent; serif headings (op. 2026-11-21, web/design.md).  The brush
+   shapes are alpha-only SVG masks, so they carry no colour and follow the tokens.  Chosen only from the theme sheet. */
+
+:root[data-theme="ink"] {
+  --bg: #f2eee4;
+  --housing: #f2eee4;
+  --cover: #faf8f2;
+  --well: #ece8dd;
+  --nav: #ede9de;
+  --backdrop: var(--bg);
+  --housing-fill: var(--housing);
+  --head-fill: var(--bg);
+  --nav-current: #e6e3dc;
+  --band: transparent;
+  --ink: #1d1b18;
+  --ink-2: #45413a;
+  --ink-3: #686256;
+  --ink-4: #a39d90;
+  --rule-soft: rgba(29, 27, 24, 0.1);
+  --rule: rgba(29, 27, 24, 0.18);
+  --rule-strong: #847d6f;
+  --signal: #1f4b7a;
+  --signal-hover: #173a60;
+  --on-signal: #faf8f2;
+  --signal-wash: rgba(31, 75, 122, 0.08);
+  --led-ok: #3f7a3c;
+  --led-warn: #a8740f;
+  --led-fault: #b8361f;
+  --ok-ink: #2f6230;
+  --warn-ink: #7a5410;
+  --fault-ink: #a42d1a;
+  --ok-wash: #e4e6d4;
+  --warn-wash: #ede0c2;
+  --fault-wash: #f1dcd2;
+  --fault-fill: var(--fault-wash);
+  --on-fault: #ffffff;
+  --button: #faf8f2;
+  --button-rule: #847d6f;
+  --button-ink: var(--ink);
+  --danger: #f4e1d9;
+  --danger-rule: #c98d7d;
+  --danger-ink: var(--fault-ink);
+  --toast-ok: #e4e9d8;
+  --toast-ok-rule: var(--led-ok);
+  --toast-ok-ink: var(--ok-ink);
+  --lift: 0 18px 40px -24px rgba(29, 27, 24, 0.35);
+  --card-shadow: none;
+  --scrim: rgba(29, 27, 24, 0.38);
+  --r-control: 2px;
+  --r-panel: 2px;
+  --r-dialog: 2px;
+  --r-chip: 2px;
+  --pad: 20px;
+  --gap: 28px;
+  --row-pad: 10px;
+  --font-head: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --head-blur: 0px;
+  --r-tag: 2px;
+  --brush-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' \
+viewBox='0 0 600 8' preserveAspectRatio='none'%3E\
+%3Cpath d='M2 4.6C60 3.2 180 2.6 320 2.9S520 3.4 590 2.2L598 3.6C540 5.6 420 5.4 300 5S80 5.2 2 4.6Z'/%3E%3C/svg%3E");
+  --brush-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' \
+viewBox='0 0 8 600' preserveAspectRatio='none'%3E\
+%3Cpath d='M4.6 2C3.2 60 2.6 180 2.9 320S3.4 520 2.2 590L3.6 598C5.6 540 5.4 420 5 300S5.2 80 4.6 2Z'/%3E%3C/svg%3E");
+  /* brush variants (0.37.0): frames take one horizontal and one vertical shape per side; --brush-line and --brush-box
+     are the same work drawn in --ink-2 (#45413a) for backgrounds and border images, which a mask cannot reach */
+  --brush-h2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 8'\
+ preserveAspectRatio='none'%3E%3Cpath d='M0 3.5 60 2.4 120 1.6 180 1.3 240 1.41 300 1.51 360 1.61 420 1.77 480 2.07\
+ 540 2.56 600 3.25 600 3.75 540 4.24 480 4.86 420 5.58 360 6.35 300 7.06 240 7.61 180 7.9 120 7.45 60 6.2 0\
+ 4.5Z'/%3E%3C/svg%3E");
+  --brush-h3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 8'\
+ preserveAspectRatio='none'%3E%3Cpath d='M0 2.78 60 2.17 120 1.68 180 1.34 240 1.16 300 1.18 360 1.45 420 2.01 480\
+ 2.68 540 3.38 600 4.1 600 4.9 540 5.55 480 6.05 420 6.42 360 6.63 300 6.54 240 6.22 180 5.81 120 5.33 60 4.85 0\
+ 4.38Z'/%3E%3C/svg%3E");
+  --brush-v2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 600'\
+ preserveAspectRatio='none'%3E%3Cpath d='M3.5 0 2.4 60 1.6 120 1.3 180 1.41 240 1.51 300 1.61 360 1.77 420 2.07 480\
+ 2.56 540 3.25 600 3.75 600 4.24 540 4.86 480 5.58 420 6.35 360 7.06 300 7.61 240 7.9 180 7.45 120 6.2 60 4.5\
+ 0Z'/%3E%3C/svg%3E");
+  --brush-v3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 600'\
+ preserveAspectRatio='none'%3E%3Cpath d='M2.78 0 2.17 60 1.68 120 1.34 180 1.16 240 1.18 300 1.45 360 2.01 420 2.68\
+ 480 3.38 540 4.1 600 4.9 600 5.55 540 6.05 480 6.42 420 6.63 360 6.54 300 6.22 240 5.81 180 5.33 120 4.85 60 4.38\
+ 0Z'/%3E%3C/svg%3E");
+  --brush-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 8'\
+ preserveAspectRatio='none'%3E%3Cpath fill='%2345413a' d='M0 3.5 60 2.4 120 1.6 180 1.3 240 1.41 300 1.51 360 1.61\
+ 420 1.77 480 2.07 540 2.56 600 3.25 600 3.75 540 4.24 480 4.86 420 5.58 360 6.35 300 7.06 240 7.61 180 7.9 120\
+ 7.45 60 6.2 0 4.5Z'/%3E%3C/svg%3E");
+  --brush-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath\
+ fill='%2345413a' d='M0 1.6 8 0.99 16 0.63 24 0.61 32 0.72 40 1.08 48 1.73 48 2.13 40 2.44 32 2.9 24 3.46 16 3.82 8\
+ 3.43 0 2.4ZM0 45.6 8 44.99 16 44.63 24 44.61 32 44.72 40 45.08 48 45.73 48 46.13 40 46.44 32 46.9 24 47.46 16\
+ 47.82 8 47.43 0 46.4ZM1.6 0 0.99 8 0.63 16 0.61 24 0.72 32 1.08 40 1.73 48 2.13 48 2.44 40 2.9 32 3.46 24 3.82 16\
+ 3.43 8 2.4 0ZM45.6 0 44.99 8 44.63 16 44.61 24 44.72 32 45.08 40 45.73 48 46.13 48 46.44 40 46.9 32 47.46 24 47.82\
+ 16 47.43 8 46.4 0Z'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ tokens: theme Kryształ (0.37.0)
+
+   Light grouped lists in the idiom of the published Human Interface Guidelines: grey page, white cards without frame
+   or shadow, hairline rows, filled controls, a translucent header and tab bar, a green switch track (op. 2026-11-21,
+   web/design.md).  Chosen only from the theme sheet. */
+
+:root[data-theme="crystal"] {
+  --bg: #f2f2f7;
+  --housing: #ffffff;
+  --cover: #ffffff;
+  --well: #e9e9ee;
+  --nav: #f2f2f7;
+  --backdrop: var(--bg);
+  --housing-fill: var(--housing);
+  --head-fill: rgba(249, 249, 249, 0.8);
+  --nav-current: #e3e3e8;
+  --band: transparent;
+  --ink: #000000;
+  --ink-2: #3c3c43;
+  --ink-3: #636366;
+  --ink-4: #aeaeb2;
+  --rule-soft: #c6c6c8;
+  --rule: #c6c6c8;
+  --rule-strong: #8e8e93;
+  --signal: #0066cc;
+  --signal-hover: #0055aa;
+  --on-signal: #ffffff;
+  --signal-wash: rgba(0, 102, 204, 0.1);
+  --led-ok: #248a3d;
+  --led-warn: #b25000;
+  --led-fault: #d70015;
+  --ok-ink: #1c7533;
+  --warn-ink: #9c4600;
+  --fault-ink: #c00013;
+  --ok-wash: #e8f3eb;
+  --warn-wash: #f8ece2;
+  --fault-wash: #fbe7e9;
+  --fault-fill: var(--fault-wash);
+  --on-fault: #ffffff;
+  --button: #e9e9ee;
+  --button-rule: transparent;
+  --button-ink: #0066cc;
+  --danger: #e9e9ee;
+  --danger-rule: transparent;
+  --danger-ink: #c00013;
+  --toast-ok: #e8f3eb;
+  --toast-ok-rule: var(--led-ok);
+  --toast-ok-ink: var(--ok-ink);
+  --lift: 0 10px 30px -6px rgba(0, 0, 0, 0.18);
+  --card-shadow: none;
+  --scrim: rgba(0, 0, 0, 0.4);
+  --focus-ring: 0 0 0 2px var(--housing), 0 0 0 5px #007aff;
+  --switch-on: #34c759;
+  --seg-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --knob-lift: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --fs-title: 17px;
+  --fs-page: 32px;
+  --fw-page: 700;
+  --fw-label: 500;
+  --fw-nav: 500;
+  --r-control: 10px;
+  --r-panel: 12px;
+  --r-dialog: 14px;
+  --r-chip: 9px;
+  --r-tag: 6px;
+  --row-pad: 11px;
+  --head-blur: 20px;
+  --t-fast: 200ms;
+  --ease: ease;
+  color-scheme: light;
+}
+/* Solid header and tab bar where the blur is missing or less transparency is asked for. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme="crystal"] { --head-fill: var(--bg); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="crystal"] { --head-fill: var(--bg); }
+}
+
+/* Compact controls where the pointer is precise (mouse, trackpad); touch keeps 44 px targets. */
+@media (pointer: fine) {
+  :root { --control-h: 34px; }
+}
+@media (min-width: 760px) {
+  :root { --pad: 24px; }
+  :root[data-theme="ink"] { --pad: 28px; }
+}
+@media (min-width: 960px) {
+  :root { --header-h: 70px; }
+}
+
+/* ------------------------------------------------------------------ base elements */
+
+*, *::before, *::after { box-sizing: border-box; }
+/* The hidden attribute always hides, also over a component's own display rule (0.10.1). */
+[hidden] { display: none !important; }
+/* Advanced view (0.22.0): what the product marks data-advanced shows only while <html> carries class `advanced`
+   (shell.js: always without the product's advancedMode hook, else the switch of the navigation). */
+html:not(.advanced) [data-advanced] { display: none !important; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Taps answer with the pressed state of the control, not the grey browser flash. */
+  -webkit-tap-highlight-color: transparent;
+  /* A focused or jumped-to element never hides under the sticky header or the phone's tab bar. */
+  scroll-padding-top: calc(var(--header-h) + var(--s2));
+  scroll-padding-bottom: calc(var(--bar-h) + var(--safe-b) + var(--s2));
+}
+h1, h2, h3 { text-wrap: balance; }
+h1, h2, h3, #shell-title, #shell-head .brand { font-family: var(--font-head); }
+/* Card and section titles at body size, below the page title (as the product sheets before 0.10.0, R7). */
+h2 { margin: 0 0 var(--s2); font-size: var(--fs-body); font-weight: 650; }
+
+/* Table head band (op. 2026-11-11): every table head row on --well, labels at the bottom of their cells. */
+thead th { background: var(--well); vertical-align: bottom; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  background-image: var(--backdrop);
+  background-attachment: fixed;
+  color: var(--ink);
+  font: var(--fs-body)/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Figures line up in columns and do not jump while they change. */
+.num, time, output { font-variant-numeric: tabular-nums; }
+.num, .mem-figure b { font-family: var(--font-figures); }
+
+a { color: var(--signal); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* One visible ring for every focusable element reached by keyboard; the transparent outline becomes a ring under
+   forced colours, which drop the box-shadow (0.36.0). */
+:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring); }
+
+label { display: inline-block; margin-bottom: var(--s1); color: var(--ink-2); font-size: var(--fs-legend);
+  font-weight: var(--fw-label); }
+
+/* Buttons: secondary by default; .primary (the one main action), .danger (destructive), .quiet (no frame).  .button
+   draws a link or a file-picker label as a button (R8). */
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--control-h);
+  padding: 0 var(--s4);
+  border: 1px solid var(--button-rule);
+  border-radius: var(--r-control);
+  background: var(--button);
+  color: var(--button-ink);
+  font: inherit;
+  font-weight: var(--fw-label);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+button:hover, .button:hover { border-color: var(--ink-3); }
+button:active, .button:active { transform: scale(0.98); }
+.button { margin: 0; font-size: inherit; text-decoration: none; }
+.button:hover { text-decoration: none; }
+/* a file-picker label keeps its input visually hidden: the ring goes on the label */
+.button:has(:focus-visible) { box-shadow: var(--focus-ring); }
+button.primary, .button.primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal);
+  font-weight: 650; }
+button.primary:hover, .button.primary:hover { background: var(--signal-hover); border-color: var(--signal-hover); }
+button.danger, .button.danger { background: var(--danger); border-color: var(--danger-rule); color: var(--danger-ink); }
+button.danger:hover, .button.danger:hover { border-color: var(--led-fault); }
+button.quiet, .button.quiet { background: transparent; border-color: transparent; color: var(--ink-2); }
+button.quiet:hover, .button.quiet:hover { background: var(--rule-soft); color: var(--ink); }
+
+/* Fields: full width of their column, the control height, an inset well. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--s3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
+  background: var(--well);
+  color: var(--ink);
+  /* 16 px at least on a phone keeps iOS from zooming into a focused field. */
+  font: inherit;
+  font-size: max(16px, var(--fs-body));
+  transition: border-color var(--t-fast) var(--ease);
+}
+textarea { min-height: calc(var(--control-h) * 2); padding: var(--s2) var(--s3); resize: vertical; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover, select:hover, textarea:hover {
+  border-color: var(--ink-3);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--signal); }
+input::placeholder, textarea::placeholder { color: var(--ink-3); }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--led-fault);
+}
+
+/* Disabled: dimmed text and frame, no hover change, the reason is shown next to it by the page. */
+button:disabled, button[aria-disabled="true"], input:disabled, select:disabled, textarea:disabled,
+[aria-disabled="true"] {
+  background: var(--well);
+  border-color: var(--rule);
+  color: var(--ink-4);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Switch: a checkbox with role="switch"; 44 x 28 px hit area, the knob slides to the accent when on.  Track a pill and
+   knob a circle in every theme and look (op. 2026-11-21: no rectangular switches), not the --r-chip token. */
+input[type="checkbox"][role="switch"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 28px;
+  margin: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--well);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+input[type="checkbox"][role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+input[type="checkbox"][role="switch"]:checked { background: var(--switch-on); border-color: var(--switch-on); }
+input[type="checkbox"][role="switch"]:checked::before { transform: translateX(16px); background: var(--on-signal); }
+input[type="checkbox"][role="switch"]:disabled { opacity: 0.5; }
+/* On touch the switch keeps its look but answers in an area 9 px larger on every side (62 x 46 px). */
+@media (pointer: coarse) {
+  input[type="checkbox"][role="switch"]::after { content: ""; position: absolute; inset: -9px -9px; }
+}
+
+/* Motion off on request: transitions and animations end at once. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ messages (setMsg) and hidden text */
+
+.msg { margin: var(--s3) 0 0; min-height: 1.5em; color: var(--ink-3); font-size: var(--fs-small); }
+.row .msg { margin: 0; }
+.msg.ok { color: var(--ok-ink); }
+.msg.err { color: var(--fault-ink); font-weight: 550; }
+/* An empty message takes no room but stays in the page, so a screen reader still announces its text. */
+.msg:empty { min-height: 0; margin: 0; }
+
+/* Text for screen readers only (the level word of an alert row). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------------ ota.js: drop zone and progress */
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s5) var(--s4);
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--r-panel);
+  background: var(--well);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background-color var(--t-fast);
+}
+.drop:hover, .drop.over { border-color: var(--signal); background: var(--signal-wash); }
+.drop:focus-within { border-color: var(--signal); box-shadow: var(--focus-ring); }
+/* The hidden input covers the zone; its hand stays also over a product's rule for disabled fields. */
+.drop input, .drop input:disabled { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop-sub { color: var(--ink-3); font-size: var(--fs-small); }
+.drop.has-file .drop-main { font-weight: 650; }
+
+.progress { height: 6px; margin-top: var(--s3); border-radius: 3px; background: var(--rule); overflow: hidden; }
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.3s;
+}
+/* ota.js sets the fill as transform: scaleX(share) (composited, no layout per progress event, 0.10.1). */
+.progress.busy span { width: 35%; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+/* ------------------------------------------------------------------ log.js */
+
+/* Log toolbar: the filters (level, search) grow; the three actions stay together on one line. */
+.log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.log-head h2 { margin: 0; line-height: var(--control-h); }
+.log-controls { display: flex; flex: 1 1 32rem; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }
+.log-filter { display: flex; flex: 1 1 20rem; gap: var(--s2); }
+.log-filter select { width: auto; flex: none; }
+#log-find { flex: 1 1 10rem; min-width: 10rem; }
+.log-actions { display: flex; flex: none; gap: var(--s2); }
+.log-controls button[aria-pressed="true"] { background: var(--warn-wash); border-color: var(--led-warn); }
+@media (max-width: 559px) {
+  .log-filter { flex-wrap: wrap; }
+  .log-filter select, #log-find { flex: 1 1 100%; }
+  .log-actions { flex: 1 1 100%; }
+  .log-actions button { flex: 1 1 0; padding: 0 var(--s2); }
+}
+.log {
+  height: min(440px, 70vh);
+  overflow: auto;
+  padding: var(--s3) 0;
+  border-radius: var(--r-control);
+  background: var(--console);
+  color: var(--console-ink);
+  font: 12.5px/1.55 var(--mono);
+}
+/* Up to 2000 rows: rows outside the view skip layout and paint (one line is 12.5 px x 1.55). */
+.log div {
+  display: grid;
+  grid-template-columns: 11ch 1ch minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 var(--s4);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 19.4px;
+}
+@media (max-width: 559px) {
+  .log { font-size: 12px; }
+  .log div { grid-template-columns: 9ch 1ch minmax(0, 1fr); gap: 6px; padding: 0 var(--s3); }
+}
+.log div:hover { background: var(--console-hover); }
+.log time { color: var(--console-dim); text-align: right; }
+.log .lv { font-weight: 700; color: var(--console-dim); }
+/* calm look: the level tag takes the calm label weight (0.37.0); the default look keeps 700 */
+:root[data-look="calm"] .log .lv { font-weight: var(--fw-label); }
+.log .m { white-space: pre-wrap; overflow-wrap: anywhere; }
+.log .l1 .lv, .log .l1 .m { color: var(--console-err); }
+.log .l2 .lv, .log .l2 .m { color: var(--console-warn); }
+.log .l3 .lv { color: var(--console-info); }
+.log .l4 .m, .log .l5 .m { color: var(--console-dim); }
+.log .gap .m { color: var(--console-warn); font-style: italic; }
+.log-empty { padding: 0 var(--s4); color: var(--console-dim); }
+/* Date and time per entry (0.12.0): a 19-character time column; below 560 px the time takes its own line above the
+   level letter and the message.  The note above the list while the device clock is not set. */
+.log.dated div { grid-template-columns: 19ch 1ch minmax(0, 1fr); }
+.log.dated time { text-align: left; }
+@media (max-width: 559px) {
+  .log.dated div { grid-template-columns: 1ch minmax(0, 1fr); row-gap: 0; }
+  .log.dated time { grid-column: 1 / -1; }
+}
+.log-clock { margin: 0 0 var(--s2); color: var(--ink-3); font-size: var(--fs-small); }
+
+/* ------------------------------------------------------------------ dialog and toasts (util.js) */
+
+dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: var(--s5);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-dialog);
+  background: var(--cover);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+dialog { overscroll-behavior: contain; }
+dialog::backdrop { background: var(--scrim); }
+dialog h2 { margin: 0 0 var(--s3); font-size: var(--fs-title); }
+#dlg-body p { margin: 0 0 var(--s3); color: var(--ink-2); }
+#dlg-body ul { margin: 0 0 var(--s3); padding-left: 20px; }
+.dlg-confirm { margin: var(--s3) 0 var(--s1); }
+.dlg-confirm label { display: block; margin-bottom: 6px; font-size: var(--fs-small); font-weight: 600; }
+dialog .row { margin-top: var(--s5); }
+dialog.danger #dlg-ok { background: var(--led-fault); border-color: var(--led-fault); color: var(--on-fault); }
+dialog.danger #dlg-ok:disabled { background: var(--well); border-color: var(--rule); color: var(--ink-4); }
+
+/* Toasts sit in a corner, never over the content column's middle: bottom and full width on the phone (above a
+   navigation drawer up to z-index 49), bottom-right from 960 px. */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: max(var(--s3), env(safe-area-inset-bottom));
+  z-index: 50;
+  display: grid;
+  gap: var(--s2);
+  width: min(400px, calc(100vw - 32px));
+  pointer-events: none;
+}
+@media (min-width: 960px) {
+  .toasts { right: var(--s5); bottom: var(--s5); }
+}
+.toast {
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--toast-ok-rule);
+  border-radius: var(--r-panel);
+  background: var(--toast-ok);
+  color: var(--toast-ok-ink);
+  box-shadow: var(--lift);
+  animation: toast-in 0.18s var(--ease);
+  /* the stack lets taps through between toasts; a toast itself takes the tap and closes (R04-39) */
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* the light fault wash is translucent: laid over --cover, so the toast stays opaque over the page */
+.toast.err {
+  border-color: var(--led-fault);
+  background: linear-gradient(var(--fault-wash), var(--fault-wash)) var(--cover);
+  color: var(--fault-ink);
+  font-weight: 600;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ------------------------------------------------------------------ page shell (shell.js) */
+/* Header on top; below 960 px a bottom tab bar (4 sections + "Więcej"), from 960 px a side navigation of the same
+   table.  The content leaves room for the bar and the phone's home indicator. */
+#shell-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--header-h);
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--rule-soft);
+  background: var(--head-fill);
+  -webkit-backdrop-filter: blur(var(--head-blur));
+  backdrop-filter: blur(var(--head-blur));
+}
+#shell-head .brand { color: var(--ink); font-size: var(--fs-body); font-weight: var(--fw-brand); white-space: nowrap; }
+/* Desktop header (0.13.0): 70 px, more room at the sides, a larger brand. */
+@media (min-width: 960px) {
+  #shell-head { padding: 0 28px; }
+  #shell-head .brand { font-size: var(--fs-title); font-weight: var(--fw-brand-wide); }
+}
+#shell-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-title);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#shell-head .access { color: var(--ink-3); font-size: var(--fs-small); white-space: nowrap; }
+/* One visible title in the calm look (0.36.0): from 960 px the section's .page-head h1 names the section, so the
+   header shows the brand only and the access text takes the free room; below 960 px the title stays. */
+@media (min-width: 960px) {
+  :root[data-look="calm"] #shell-title { display: none; }
+  :root[data-look="calm"] #shell-head .access { margin-left: auto; }
+}
+#access-btn { flex: none; white-space: nowrap; }
+/* On a narrow phone the access text yields its room to the section title; the one button still names the state
+   ("Zaloguj się" / "Wyloguj") and screen readers keep the text. */
+@media (max-width: 559.98px) {
+  #shell-head .brand, #shell-head .access {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+/* Product header content (.head-extra, contract 12.2): beside the title from 560 px; below, a second header row so
+   the section title keeps its room at 360-390 px (0.10.1). */
+#shell-head .head-extra { display: flex; flex: none; align-items: center; gap: var(--s2); min-width: 0; }
+@media (max-width: 559.98px) {
+  #shell-head { flex-wrap: wrap; row-gap: 0; }
+  #shell-title { min-height: var(--header-h); line-height: var(--header-h); }
+  #shell-head .head-extra {
+    order: 10;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    padding-bottom: var(--s2);
+    scrollbar-width: none;
+  }
+}
+#theme .lbl { display: none; }
+/* Content for one view only: .wide-only from 960 px, .narrow-only below it (contract 12.5). */
+.wide-only { display: none !important; }
+@media (min-width: 960px) {
+  .wide-only { display: revert !important; }
+  .narrow-only { display: none !important; }
+}
+/* Outline icons (0.38.0, Lucide on a 24 x 24 view box): a round 2-unit stroke in the text colour, no fill. */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+section[data-section] { width: 100%; max-width: var(--content-max); margin: 0 auto; padding: var(--s4); }
+section[data-section] > h2:first-child:focus { box-shadow: none; }
+/* A heading the shell focused on a section change draws no ring (D16); keyboard focus elsewhere keeps it. */
+[data-shell-focus]:focus { box-shadow: none; }
+/* main fills the viewport below the sticky header as a column (0.37.1): the login bar after the sections is pushed to
+   its bottom on a short section (main::after grows, zero high otherwise), and stays sticky on a long one.  The sections
+   carry no vertical margin and their own padding, so no margin collapses differently than in block flow. */
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--header-h));
+  padding-bottom: calc(var(--bar-h) + var(--safe-b) + var(--s4));
+}
+main::after { content: ""; flex: 1 0 0; }
+/* Below 560 px the header is the title row (--header-h) plus its 1 px bottom rule (the title's min-height fills the
+   border-box height); a product's second .head-extra row there makes the page that much taller. */
+@media (max-width: 559.98px) { main { min-height: calc(100dvh - var(--header-h) - 1px); } }
+
+#shell-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  height: calc(var(--bar-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  border-top: 1px solid var(--rule);
+  background: var(--housing);
+}
+#shell-bar .nav-link {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  padding: var(--s1) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: var(--fs-legend);
+  font-weight: 600;
+}
+#shell-bar .nav-link, #shell-nav .nav-link { display: flex; align-items: center; text-decoration: none; }
+#shell-bar .nav-link[aria-current="page"] { color: var(--signal); }
+/* Navigation badges (setBadge, 0.10.1): a count after the label; on the tab bar it sits on the icon's corner, and
+   the "Więcej" button shows a dot while one of its entries has a count. */
+.nav-link { position: relative; }
+.nav-link .badge {
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--led-fault);
+  color: var(--on-fault);
+  font-size: var(--fs-legend);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#shell-bar .nav-link .badge { position: absolute; top: 4px; left: calc(50% + 6px); margin: 0; }
+#shell-bar .bar-more.has-badge::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 8px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led-fault);
+}
+#shell-bar .nav-link:active { background: var(--signal-wash); }
+#shell-nav { display: none; }
+
+@media (min-width: 960px) {
+  #shell-bar { display: none; }
+  main { margin-left: var(--nav-w); padding-bottom: var(--s5); }
+  #shell-nav {
+    position: fixed;
+    top: var(--header-h);
+    bottom: 0;
+    left: 0;
+    display: block;
+    width: var(--nav-w);
+    padding: var(--s3);
+    overflow-y: auto;
+    border-right: 1px solid var(--rule-soft);
+    background: var(--nav);
+  }
+  #theme .lbl { display: inline; }
+}
+#shell-nav .nav-link, .sheet-link {
+  gap: var(--s3);
+  min-height: 44px;
+  padding: 11px 13px;
+  border-radius: var(--r-control);
+  color: var(--ink-2);
+  font-weight: var(--fw-nav);
+}
+#shell-nav .nav-link:hover, .sheet-link:hover { background: var(--well); text-decoration: none; }
+#shell-nav .nav-link[aria-current="page"] { background: var(--nav-current); color: var(--ink);
+  box-shadow: inset 3px 0 var(--signal); }
+#shell-nav .nav-link[aria-current="page"] .icon { color: var(--signal); }
+.nav-legend {
+  margin: var(--s4) var(--s3) var(--s2);
+  color: var(--ink-3);
+  font-size: var(--fs-legend);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* Navigation groups (0.35.0, hook navGroups): <details class="nav-group"> whose summary is the legend with a chevron
+   (right when closed, down when open, as the help card); a badge inside a closed group puts a dot on the summary. */
+details.nav-group > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--s3);
+  list-style: none;
+  cursor: pointer;
+}
+details.nav-group > summary::-webkit-details-marker { display: none; }
+details.nav-group > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+details.nav-group[open] > summary::before { transform: rotate(45deg); }
+details.nav-group > summary:hover { color: var(--signal-hover); }
+details.nav-group > summary.has-badge::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led-fault);
+}
+
+/* Bottom sheet: anchored to the bottom, full width and scrolling inside below 960 px; a centred dialog from 960 px.
+   The grab handle is only a visual cue; Esc, the scrim and the Close/Cancel button close it. */
+dialog.sheet {
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto 0 0;
+  padding: var(--s2) var(--s4) calc(var(--s4) + var(--safe-b));
+  border-width: 1px 0 0;
+  border-radius: var(--r-dialog) var(--r-dialog) 0 0;
+  animation: sheet-in 0.2s var(--ease);
+}
+dialog.sheet[open] { display: flex; }
+.sheet-grab { width: 40px; height: 4px; margin: 0 auto var(--s3); border-radius: 2px; background: var(--rule-strong); }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* The theme sheet (0.36.0, hook themeSheet): a legend naming the mode in effect with its "?", then one row per mode,
+   the radio beside its name and one-line description. */
+.theme-modes { margin: 0; padding: 0; border: 0; }
+.theme-modes legend { display: flex; align-items: center; gap: var(--s1); margin-bottom: var(--s2); padding: 0;
+  color: var(--ink-3); font-size: var(--fs-small); }
+.theme-choice { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s3);
+  min-height: var(--control-h); margin: 0; padding: var(--s2) 0; border-top: 1px solid var(--rule-soft);
+  color: var(--ink); font-size: var(--fs-body); font-weight: 400; cursor: pointer; }
+.theme-choice input { grid-row: 1 / span 2; margin: 0; accent-color: var(--signal); }
+.theme-name { font-weight: var(--fw-label); }
+.theme-desc { grid-column: 2; color: var(--ink-3); font-size: var(--fs-small); }
+.sheet-actions { display: flex; justify-content: flex-end; gap: var(--s2); padding-top: var(--s4); }
+.sheet-actions button { min-width: 96px; }
+/* the one line saying why a login is needed (openLogin(reason)) */
+.sheet-reason { margin: 0 0 var(--s3); color: var(--ink-2); }
+.sheet-nav { display: grid; gap: var(--s1); }
+/* Advanced view switch (0.22.0): the last row of the side navigation and of the "Więcej" sheet, parted from the
+   entries by a rule; label, the product's "?" and the switch at the right edge. */
+.nav-advanced {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 52px;
+  margin-top: var(--s3);
+  padding: var(--s2) 13px 0;
+  border-top: 1px solid var(--rule-soft);
+  color: var(--ink-2);
+  font-weight: 650;
+}
+.nav-advanced label { flex: 1; min-width: 0; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; }
+.nav-advanced input { flex: none; margin-left: auto; }
+.sheet-link { display: flex; align-items: center; min-height: 52px; font-size: var(--fs-body); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } }
+@media (min-width: 960px) {
+  dialog.sheet {
+    width: min(520px, calc(100vw - 32px));
+    margin: auto;
+    padding: var(--s5);
+    border-width: 1px;
+    border-radius: var(--r-dialog);
+  }
+  .sheet-grab { display: none; }
+}
+
+/* Toasts stay above the tab bar on the phone. */
+@media (max-width: 959.98px) {
+  .toasts { bottom: calc(var(--bar-h) + var(--safe-b) + var(--s3)); }
+  /* a save bar with pending changes sticks above the tab bar: the toasts sit above it (--savebar-h from saveBar()) */
+  .savebar-shown .toasts { bottom: calc(var(--bar-h) + var(--safe-b) + var(--s2) + var(--savebar-h) + var(--s3)); }
+}
+
+/* ------------------------------------------------------------------ shared components */
+
+/* Section card.  Its padding is --pad, which the title band below takes back with negative margins: a product does not
+   change the padding of a card that has a title band. */
+.card {
+  padding: var(--pad);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-panel);
+  background: var(--housing);
+  background-image: var(--housing-fill);
+  box-shadow: var(--card-shadow);
+}
+.card + .card { margin-top: var(--gap); }
+.card > h2:first-child, .card > h3:first-child { margin-top: 0; }
+
+/* Card title band (op. 2026-11-11): the card's first h2, or its first .section-heading (title, optional lead line,
+   optional actions), sits on a --band band across the full card width (negative margins = the card padding) with a
+   --rule below and --gap before the content (0.13.1, as the bridge product's band); the title is --fs-title, 650.  The memory cards (.mem-card, .mem-head) keep their 15 px
+   title (dense data page). */
+.card > h2:first-child,
+.card > .section-heading:first-child,
+.card > .mem-head:first-child {
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--gap);
+  padding: 14px var(--pad);
+  border-bottom: 1px solid var(--rule);
+  border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+  background: var(--band);
+}
+.card > h2:first-child, .section-heading h2 { font-size: var(--fs-title); font-weight: 650; }
+.card.mem-card > h2:first-child { font-size: var(--fs-body); }
+/* Fault surface (0.35.0, opt-in): a block that reports a fault, alone or with .card; nothing else changes. */
+.fault-card { border: 1px solid var(--fault-wash); background: var(--fault-fill); }
+.fault-card > h2, .fault-card > h3, .fault-card > .section-heading h2 { color: var(--fault-ink); }
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.section-heading > :first-child { flex: 1 1 16rem; min-width: 0; }
+.section-heading h2 { margin: 0; }
+.section-heading p { margin: var(--s1) 0 0; color: var(--ink-3); font-size: var(--fs-small); }
+
+/* Page head (0.13.0): the top of a section above its cards: optional .eyebrow, the page title h1, optional .lead line,
+   actions at the right end; wraps.  Below 960 px the title is --fs-head (the header already names the section). */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
+  margin-bottom: var(--gap);
+}
+.page-head > :first-child { flex: 1 1 18rem; min-width: 0; }
+/* Calm look rhythm (0.36.0): 8 px inside a group, 16 px between blocks, 32 px before a new topic; the page head is
+   followed by the page's topics. */
+:root[data-look="calm"] .page-head { margin-bottom: var(--s6); }
+.page-head .eyebrow {
+  margin: 0 0 var(--s1);
+  color: var(--signal-hover);
+  font-size: var(--fs-legend);
+  font-weight: var(--fw-eyebrow);
+  letter-spacing: 0.12em;
+  text-transform: var(--th-case);
+}
+.page-head h1 { margin: 0; font-size: var(--fs-head); font-weight: var(--fw-page); letter-spacing: -0.02em; line-height: 1.15; }
+.page-head .lead { margin: var(--s2) 0 0; color: var(--ink-3); }
+.page-head .actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+@media (min-width: 960px) { .page-head h1 { font-size: var(--fs-page); } }
+
+/* "Jak to działa" (op. 2026-11-11): <details class="card help-card">, closed by default, the last block of a page.
+   The summary is the card title band with a chevron before its text on the same line (right when closed, down when
+   open); the text below is running text.  A heading inside the summary takes the summary's type. */
+details.help-card > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control-h);
+  margin: calc(-1 * var(--pad));
+  padding: 14px var(--pad);
+  border-radius: calc(var(--r-panel) - 1px);
+  background: var(--band);
+  color: var(--ink);
+  font-size: var(--fs-title);
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+details.help-card > summary::-webkit-details-marker { display: none; }
+details.help-card > summary::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 var(--s1) 0 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+details.help-card > summary:hover { color: var(--signal-hover); }
+details.help-card > summary > h2, details.help-card > summary > h3 { margin: 0; font: inherit; }
+details.help-card[open] > summary {
+  margin-bottom: var(--gap);
+  border-bottom: 1px solid var(--rule);
+  border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+}
+details.help-card[open] > summary::before { transform: rotate(45deg); }
+details.help-card p { margin: 0 0 var(--s3); color: var(--ink-2); }
+details.help-card > :last-child { margin-bottom: 0; }
+
+/* List row: the whole row is a button opening a sheet (name, small id line); the trailing switch has its own
+   44 px hit area beside it, never inside the row button. */
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  border-bottom: 1px solid var(--rule-soft);
+}
+.list-row:last-child { border-bottom: 0; }
+.list-row > button {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 52px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--row-pad) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 550;
+  text-align: left;
+}
+.list-row > button:hover { background: none; color: var(--signal-hover); }
+.list-row .row-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row .row-id { color: var(--ink-3); font-size: var(--fs-small); font-weight: 400; }
+.list-row .row-switch { display: flex; align-items: center; justify-content: center; min-width: 44px;
+  min-height: 44px; }
+
+/* Search field: icon and visible label, a type=search input, a clear button. */
+.search { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: var(--s1) var(--s2); }
+.search label { display: flex; grid-column: 1 / -1; align-items: center; gap: var(--s2); margin: 0; }
+.search label .icon { width: 14px; height: 14px; }
+.search-clear[hidden] { display: none; }
+
+/* Filter chips: pressed state, a count badge; one scrolling line on the phone, wrapped from 960 px. */
+.chips {
+  display: flex;
+  gap: var(--s2);
+  margin: var(--s3) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+/* Scroll hint on the phone (0.10.1): the row fades out at its right edge, so a cut chip reads as "more to the side". */
+@media (max-width: 959.98px) {
+  .chips {
+    padding-right: var(--s5);
+    mask-image: linear-gradient(to right, var(--bg) calc(100% - 32px), transparent);
+  }
+}
+.chips button {
+  flex: none;
+  height: 28px;
+  min-height: 0;
+  padding: 0 var(--s3);
+  border-radius: var(--r-chip);
+  font-size: var(--fs-small);
+  position: relative;
+}
+@media (pointer: coarse) { .chips button::after { content: ""; position: absolute; inset: -8px 0; } }
+.chips button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--signal); border-color: var(--signal);
+  color: var(--on-signal); }
+/* Count badge (op. 2026-11-11): its own pill so it reads on both chip states; on a pressed chip the accent inverts
+   (--signal on --on-signal, 6.0 dark / 6.4 light).  Two classes and the element, so a product's own .count rule does
+   not reach it. */
+.chips button .count {
+  margin-left: var(--s1);
+  padding: 0 6px;
+  border-radius: var(--r-chip);
+  background: var(--rule);
+  color: var(--ink-2);
+  font-size: var(--fs-legend);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+.chips button[aria-pressed="true"] .count { background: var(--on-signal); color: var(--signal); }
+@media (min-width: 960px) { .chips { flex-wrap: wrap; overflow: visible; } }
+
+/* Notifier page (docs/contract.md §31 page, 0.44.0): field grid, warning notices, path rows, scrolling tables, the
+   allowed-hours list and the severity table, which turns into one card per severity below 960 px (each cell with its
+   column label from data-label).  Tokens only; controls keep --control-h (44 px on touch). */
+.notify-grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: end; }
+.notify-grid + .notify-grid { margin-top: var(--gap); }
+.notify-notice { margin: 0 0 var(--gap); padding: var(--s2) var(--s3); border: 1px solid var(--fault-wash);
+  border-radius: var(--r-control); background: var(--fault-fill); color: var(--fault-ink); font-weight: 550; }
+.notify-path { display: grid; gap: var(--s2); }
+.notify-path-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); }
+.notify-path-row span { color: var(--ink-2); }
+.notify-scroll { max-width: 100%; overflow-x: auto; }
+.notify-tbl { width: 100%; border-collapse: collapse; }
+.notify-tbl th, .notify-tbl td { padding: var(--s2); border-bottom: 1px solid var(--rule-soft); text-align: left;
+  vertical-align: middle; }
+.notify-tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.notify-tbl input:not([type="checkbox"]), .notify-tbl select { width: 100%; min-width: 5rem; }
+.notify-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2);
+  margin-top: var(--gap); }
+.notify-actions .msg { flex: 1 1 12rem; margin: 0; }
+.notify-windows { display: grid; gap: var(--s2); min-width: min(100%, 9rem); }
+.notify-window-item { display: flex; align-items: center; gap: var(--s2); }
+/* An allowed-hours field holds "HH:MM-HH:MM" (11 characters) at every width, also in the 360 px phone card. */
+.notify-window-item input { flex: 1 1 auto; min-width: calc(11ch + 2 * var(--s3)); font-variant-numeric: tabular-nums; }
+/* A focused control of a notifier table stops below the sticky page header and above the sticky save bar. */
+.notify-tbl :is(input, select, button) { scroll-margin-top: calc(var(--header-h) + var(--s3));
+  scroll-margin-bottom: calc(var(--control-h) + var(--s7)); }
+/* Sortable column header of the fault selection: the whole label is the button, the direction mark comes from CSS. */
+.notify-sort { min-height: var(--control-h); padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  text-align: inherit; cursor: pointer; }
+th[aria-sort="ascending"] .notify-sort::after { content: " \25B4"; }
+th[aria-sort="descending"] .notify-sort::after { content: " \25BE"; }
+.notify-windows button { min-height: var(--control-h); }
+.notify-empty, .notify-recipient-line { color: var(--ink-3); }
+/* Sub-tabs of the page „Powiadomienia” (0.48.0): the chip track with role=tab, the chosen tab as a pressed chip. */
+.notify-tabs { margin-bottom: var(--gap); }
+@media (max-width: 959.98px) {
+  .notify-sev thead { display: none; }
+  .notify-sev, .notify-sev tbody, .notify-sev tr, .notify-sev th, .notify-sev td { display: block; width: 100%; }
+  .notify-sev tr { margin-bottom: var(--gap); padding: var(--s2) var(--s3); border: 1px solid var(--rule);
+    border-radius: var(--r-control); }
+  .notify-sev th[scope="row"] { padding: var(--s1) 0 var(--s2); border-bottom: 1px solid var(--rule-soft); }
+  .notify-sev td { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border: 0; }
+  .notify-sev td::before { content: attr(data-label); flex: 0 0 38%; color: var(--ink-2); font-size: var(--fs-small);
+    font-weight: var(--fw-label); }
+  .notify-sev td > * { flex: 1 1 auto; min-width: 0; }
+  .notify-sev td.num { text-align: left; }
+}
+
+/* Form field: label, control, hint, error (the control names hint and error in aria-describedby). */
+.field { display: grid; gap: var(--s1); margin-bottom: var(--s4); }
+.field label { margin: 0; }
+.field .hint { margin: 0; color: var(--ink-3); font-size: var(--fs-small); }
+.field .msg { margin: 0; }
+.field [aria-invalid="true"] { border-color: var(--led-fault); }
+
+/* Save bar of a multi-field form: sticky above the tab bar (phone) or the page bottom (from 960 px). */
+.savebar {
+  position: sticky;
+  bottom: calc(var(--bar-h) + var(--safe-b) + var(--s2));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-panel);
+  background: var(--cover);
+  box-shadow: var(--lift);
+}
+.savebar[hidden] { display: none; }
+.savebar-text { flex: 1; color: var(--ink-2); font-size: var(--fs-small); font-weight: 600; }
+/* changed fields and the restart note, one line each under "Niezapisane zmiany" */
+.savebar-detail { display: block; color: var(--ink-3); font-weight: 500; }
+/* status line of a resting bar (save result, error, hint); the help element follows the text in the same row */
+.savebar-status { display: block; color: var(--ink-3); font-weight: 500; }
+.savebar-status.ok { color: var(--led-ok); }
+.savebar-status.warn { color: var(--led-warn); }
+.savebar-status.err { color: var(--led-fault); }
+.savebar-text.has-help { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s2); align-items: start; }
+.savebar-text.has-help > span { grid-column: 1; }
+.savebar-text.has-help > :not(span) { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+/* stickyWhenDirty: the resting bar is a plain line at the end of its section, sticky only with pending changes */
+.savebar.sticky-dirty:not(.dirty) { position: static; box-shadow: none; }
+/* Below 560 px the text takes the first row and the two buttons share the second (R9), no tall narrow column. */
+@media (max-width: 559.98px) {
+  .savebar { flex-wrap: wrap; }
+  .savebar-text { flex: 1 0 100%; }
+  .savebar button { flex: 1; }
+}
+/* the longer "Zapisz i uruchom ponownie" gets two thirds of the phone row so it wraps at most once */
+@media (max-width: 559.98px) { .savebar .primary { flex: 2; } }
+@media (min-width: 960px) { .savebar { bottom: var(--s4); } }
+
+/* Login bar (shell.js refreshLockBar, product hook lockBar, 0.11.0): one note at the end of main while the section on
+   show holds a change control and there is no session; sticky above the tab bar like the save bar, on the panel
+   gradient with a 1 px rule, radius 14 px and an amber line along its top edge.  A pending save bar hides it.
+   0.37.1: placed after main's growing spacer (order 1), so a short section shows it at the bottom of the viewport;
+   the width and side gutters of the section content (--content-max less the section padding --s4 each side). */
+.lockbar {
+  position: sticky;
+  order: 1;
+  align-self: center;
+  width: calc(min(100%, var(--content-max)) - 2 * var(--s4));
+  bottom: calc(var(--bar-h) + var(--safe-b) + var(--s2));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-dialog);
+  background: linear-gradient(145deg, var(--cover), var(--housing));
+  box-shadow: var(--lift);
+}
+.lockbar::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: var(--s4);
+  right: var(--s4);
+  height: 1px;
+  background: linear-gradient(90deg, var(--led-warn), transparent);
+}
+/* Calm look (0.36.0): a flat bar on --cover with its 1 px rule, without the gradient fill and the warn line. */
+:root[data-look="calm"] .lockbar { background: var(--cover); }
+:root[data-look="calm"] .lockbar::before { display: none; }
+.lockbar[hidden] { display: none; }
+.lockbar > .icon { flex: none; width: 16px; height: 16px; color: var(--led-warn); }
+.lockbar-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.lockbar-title { color: var(--ink); font-size: var(--fs-body); font-weight: 650; }
+.lockbar-sub { color: var(--ink-3); font-size: var(--fs-small); }
+.lockbar-login { flex: none; }
+/* Below 560 px the button moves under the text and takes the whole row instead of squeezing it. */
+@media (max-width: 559.98px) {
+  .lockbar { flex-wrap: wrap; }
+  .lockbar-text { flex: 1 0 calc(100% - 16px - var(--s3)); }
+  .lockbar-login { flex: 1 0 100%; }
+}
+@media (min-width: 960px) { .lockbar { bottom: var(--s4); } }
+
+/* Busy button (the login sheet while its request runs, 0.11.0): a spinner before the text; a busy primary button
+   keeps its colour (dimmed) instead of the disabled look.  Without motion the ring stands still. */
+button.busy { cursor: progress; }
+button.primary.busy:disabled { background: var(--signal); border-color: var(--signal); color: var(--on-signal);
+  opacity: 0.8; }
+button.busy::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--s2);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { button.busy::before { animation: none; } }
+
+/* ------------------------------------------------------------------ memory.js */
+/* One card per memory: heading with the used figure on the right, a stacked bar like a rating-plate gauge
+   (reported blocks in the signal colour, the unattributed rest in ink-3, free = the empty track), its key,
+   the facts and a dense block table sorted by size.  SRAM and PSRAM side by side from 680 px, flash below. */
+.mem-page { align-items: start; }
+/* From 1000 px the short SRAM card has the task stacks under it, beside the long PSRAM card (F15), flash below. */
+@media (min-width: 1000px) {
+  .mem-page { grid-template-areas: "sram psram" "stacks psram" "flash flash";
+    grid-template-rows: min-content 1fr auto; }
+  #mem-sram { grid-area: sram; }
+  #mem-psram { grid-area: psram; }
+  #mem-stacks { grid-area: stacks; }
+  #mem-flash { grid-area: flash; }
+}
+.mem-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
+.mem-head h2 { margin: 0; }
+.mem-figure { margin: 0; color: var(--ink-3); font-size: var(--fs-small); }
+.mem-figure b { color: var(--ink); font-size: var(--fs-title); font-weight: 650; }
+.mem-bar {
+  display: flex;
+  height: 10px;
+  margin: var(--s2) 0 6px;
+  border-radius: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.mem-bar span { display: block; height: 100%; }
+.mem-bar .seg-listed { background: var(--signal); }
+.mem-bar .seg-other { background: var(--ink-3); }
+.mem-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s4);
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+}
+.mem-key li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--rule-strong);
+}
+.mem-key .k-listed::before { background: var(--signal); }
+.mem-key .k-other::before { background: var(--ink-3); }
+.mem-key b { color: var(--ink-2); font-weight: 600; }
+.mem-split { display: grid; gap: 0 var(--s5); }
+@media (min-width: 760px) { .mem-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mem-card .hint { margin: var(--s2) 0 0; }
+/* A folded memory card (flash, start-up memory; op. 2026-11-16): the summary is the card head with a chevron before
+   it, closed by default. */
+details.mem-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control-h);
+  list-style: none;
+  cursor: pointer;
+}
+details.mem-fold > summary::-webkit-details-marker { display: none; }
+details.mem-fold > summary::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 var(--s1) 0 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+details.mem-fold[open] > summary::before { transform: rotate(45deg); }
+details.mem-fold > summary > .mem-head { flex: 1; }
+details.mem-fold > summary h2 { margin: 0; }
+.mem-tbl .mem-small th, .mem-tbl .mem-small td { color: var(--ink-2); }
+/* A wide table (partitions) scrolls inside its box on a 360-390 px phone instead of widening the page. */
+.mem-scroll { overflow-x: auto; }
+.mem-tbl { width: 100%; margin-top: var(--s3); border-collapse: collapse; font-size: var(--fs-small); }
+.mem-tbl th, .mem-tbl td {
+  padding: 5px 0;
+  border-top: 1px solid var(--rule-soft);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.mem-tbl thead th {
+  padding-top: var(--s1);
+  border-top: 0;
+  color: var(--ink-3);
+  font-size: var(--fs-legend);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: var(--th-case);
+}
+/* inset of the first and last column, so the head band does not end at the text */
+.mem-tbl th:first-child, .mem-tbl td:first-child { padding-left: var(--s2); }
+.mem-tbl th:last-child, .mem-tbl td:last-child { padding-right: var(--s2); }
+.mem-tbl .num { padding-left: var(--s3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mem-tbl td.num { color: var(--ink); font-weight: 600; }
+.mem-tbl td.warn-ink { color: var(--warn-ink); }
+.mem-tbl thead th.num { white-space: normal; }
+.mem-name { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.mem-tbl .tag { margin-left: var(--s2); }
+.mem-meta { display: block; color: var(--ink-3); }
+.mem-rest .mem-name { color: var(--ink-2); font-weight: 550; }
+.mem-rest th, .mem-rest td { border-top-color: var(--rule); }
+
+/* ------------------------------------------------------------------ theme rules: Grafit and Tusz (0.36.0)
+
+   Decoration of the two themes of the theme sheet (op. 2026-11-21, web/design.md), last in the file so they win over
+   the calm look's rules of equal weight.  Tokens and keywords only (transparent, currentColor, CanvasText). */
+
+/* Graphite: links are underlined (the ivory accent is close to the ink, 13.5 vs 14.7:1). */
+:root[data-theme="graphite"] a { text-decoration: underline 1px var(--ink-4); text-underline-offset: 3px; }
+:root[data-theme="graphite"] a:hover { text-decoration-color: currentColor; }
+/* The brand is a link to the start page, not running text: no underline. */
+:root[data-theme="graphite"] #shell-head .brand { text-decoration: none; }
+/* Card title band: a dial scale along its lower edge, minor tick every 8 px, major every 40 px. */
+:root[data-theme="graphite"] :is(.card > h2:first-child, .card > .section-heading:first-child,
+  details.help-card[open] > summary) {
+  background-image: repeating-linear-gradient(90deg, var(--ink-4) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, var(--rule-strong) 0 1px, transparent 1px 8px);
+  background-size: 100% 7px, 100% 4px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+}
+/* Headings lighter, figures counter-like. */
+:root[data-theme="graphite"] :is(h1, h2, #shell-title) { font-weight: 600; letter-spacing: 0.005em; }
+
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  /* Card title, open help card summary, header: one brush stroke along the lower edge (the header is already
+     sticky, which anchors the stroke; it must not get position: relative). */
+  :root[data-theme="ink"] :is(.card > h2:first-child, .card > .section-heading:first-child,
+    details.help-card[open] > summary) { position: relative; }
+  :root[data-theme="ink"] :is(.card > h2:first-child, .card > .section-heading:first-child,
+    details.help-card[open] > summary, #shell-head) { border-bottom-color: transparent; }
+  :root[data-theme="ink"] :is(.card > h2:first-child, .card > .section-heading:first-child,
+    details.help-card[open] > summary, #shell-head)::after {
+    content: ""; position: absolute; left: var(--pad); right: 12%; bottom: -3px; height: 5px;
+    background: var(--ink-2); pointer-events: none;
+    -webkit-mask: var(--brush-h) center / 100% 100% no-repeat; mask: var(--brush-h) center / 100% 100% no-repeat;
+  }
+  :root[data-theme="ink"] #shell-head::after { left: 0; right: 0; background: var(--ink-3); }
+  /* Current navigation item: a vertical stroke instead of the inset rule. */
+  :root[data-theme="ink"] #shell-nav .nav-link[aria-current="page"] { box-shadow: none; }
+  /* Card and window frames: four tapered strokes over the edges, three shape sets so neighbours differ. */
+  :root[data-theme="ink"] .card { position: relative; }
+  :root[data-theme="ink"] :is(.card, dialog, .savebar:not(.sticky-dirty:not(.dirty)), .lockbar)::before {
+    content: ""; display: block; position: absolute; inset: 0; background: var(--ink-2); pointer-events: none;
+    -webkit-mask: var(--brush-h) 0 0 / 100% 5px no-repeat, var(--brush-h2) 0 100% / 100% 4px no-repeat,
+      var(--brush-v) 0 0 / 5px 100% no-repeat, var(--brush-v3) 100% 0 / 4px 100% no-repeat;
+    mask: var(--brush-h) 0 0 / 100% 5px no-repeat, var(--brush-h2) 0 100% / 100% 4px no-repeat,
+      var(--brush-v) 0 0 / 5px 100% no-repeat, var(--brush-v3) 100% 0 / 4px 100% no-repeat;
+  }
+  :root[data-theme="ink"] .card:nth-of-type(3n+2)::before {
+    -webkit-mask: var(--brush-h3) 0 0 / 100% 4px no-repeat, var(--brush-h) 0 100% / 100% 5px no-repeat,
+      var(--brush-v2) 0 0 / 4px 100% no-repeat, var(--brush-v) 100% 0 / 5px 100% no-repeat;
+    mask: var(--brush-h3) 0 0 / 100% 4px no-repeat, var(--brush-h) 0 100% / 100% 5px no-repeat,
+      var(--brush-v2) 0 0 / 4px 100% no-repeat, var(--brush-v) 100% 0 / 5px 100% no-repeat;
+  }
+  :root[data-theme="ink"] .card:nth-of-type(3n)::before {
+    -webkit-mask: var(--brush-h2) 0 0 / 100% 5px no-repeat, var(--brush-h3) 0 100% / 100% 4px no-repeat,
+      var(--brush-v3) 0 0 / 5px 100% no-repeat, var(--brush-v2) 100% 0 / 4px 100% no-repeat;
+    mask: var(--brush-h2) 0 0 / 100% 5px no-repeat, var(--brush-h3) 0 100% / 100% 4px no-repeat,
+      var(--brush-v3) 0 0 / 5px 100% no-repeat, var(--brush-v2) 100% 0 / 4px 100% no-repeat;
+  }
+  /* Current phone tab: a short brush swipe under its label instead of the accent colour alone. */
+  :root[data-theme="ink"] #shell-bar .nav-link[aria-current="page"]::after {
+    content: ""; position: absolute; left: calc(50% - 16px); bottom: 4px; width: 32px; height: 5px;
+    background: var(--signal); pointer-events: none;
+    -webkit-mask: var(--brush-h2) center / 100% 100% no-repeat; mask: var(--brush-h2) center / 100% 100% no-repeat;
+  }
+  /* Page heading followed by a short heavy brush mark. */
+  :root[data-theme="ink"] .page-head h1::after {
+    content: ""; display: block; width: 64px; height: 7px; margin-top: var(--s2); background: var(--ink);
+    -webkit-mask: var(--brush-h2) center / 100% 100% no-repeat; mask: var(--brush-h2) center / 100% 100% no-repeat;
+  }
+  :root[data-theme="ink"] #shell-nav .nav-link[aria-current="page"]::before {
+    content: ""; position: absolute; left: 2px; top: 8px; bottom: 8px; width: 4px; background: var(--signal);
+    -webkit-mask: var(--brush-v) center / 100% 100% no-repeat; mask: var(--brush-v) center / 100% 100% no-repeat;
+  }
+}
+/* Cards are areas: no frame, no fill; the page head takes the card inset so titles align. */
+:root[data-theme="ink"] .card { border-color: transparent; background: none; }
+:root[data-theme="ink"] .page-head { padding-inline: var(--pad); }
+/* Rows and table cells: hairline (omote-kei), one device pixel on high-density screens. */
+:root[data-theme="ink"] :is(.list-row, .mem-tbl th, .mem-tbl td) { border-width: 0.5px; }
+/* Table head and dialog top: thick-thin pair (kodomochi-kei), pure CSS, no image. */
+:root[data-theme="ink"] thead th {
+  background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 2px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 0 calc(100% - 4px) / 100% 1px no-repeat;
+  padding-bottom: 10px;
+}
+/* Frames, tables, separators (0.37.0, op. 2026-11-21): ink line work of varying thickness, drawn below in the mask
+   block; the boxes themselves carry no rule.  Table heads keep the thick-thin pair. */
+:root[data-theme="ink"] :is(dialog, .savebar, .lockbar) { border-color: transparent; background: var(--cover); }
+:root[data-theme="ink"] .savebar.sticky-dirty:not(.dirty) { background: none; }
+/* Buttons with a brush outline (9-slice border image; the primary keeps its indigo fill; :where keeps the weight low,
+   so a product's own small button can drop it); fields and list rows on a
+   tapered brush underline instead of a box or a rule; the phone tab bar under one long stroke. */
+:root[data-theme="ink"] :is(button, .button):where(:not(.primary, .quiet, .list-row > button)) {
+  border-image: var(--brush-box) 4 / 3px / 1px stretch; }
+:root[data-theme="ink"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select,
+  textarea):not([aria-invalid="true"]) {
+  border-color: transparent; background: var(--brush-line) 0 100% / 100% 4px no-repeat, var(--well); }
+:root[data-theme="ink"] .list-row { border-bottom-color: transparent;
+  background: var(--brush-line) 0 100% / 100% 2px no-repeat; }
+:root[data-theme="ink"] .list-row:last-child { background: none; }
+:root[data-theme="ink"] #shell-bar { border-top-color: transparent;
+  background: var(--brush-line) 0 0 / 100% 4px no-repeat, var(--housing); }
+/* Headings: system serif, light weight, quiet tracking. */
+:root[data-theme="ink"] :is(h1, h2, h3, #shell-title, #shell-head .brand) {
+  font-family: var(--font-head); font-weight: 500; letter-spacing: 0.01em; }
+:root[data-theme="ink"] body { line-height: 1.6; }
+/* Degradation: forced colours drop backgrounds and masks; print drops backgrounds. Draw plain rules instead. */
+@media (forced-colors: active), print {
+  :root[data-theme="ink"] :is(.card > h2:first-child, .card > .section-heading:first-child,
+    details.help-card[open] > summary, #shell-head)::after,
+  :root[data-theme="ink"] #shell-nav .nav-link[aria-current="page"]::before { display: none; }
+  :root[data-theme="ink"] :is(.card > h2:first-child, .card > .section-heading:first-child, #shell-head) {
+    border-bottom: 1px solid CanvasText; }
+  :root[data-theme="ink"] thead th { border-bottom: 2px solid CanvasText; }
+  :root[data-theme="ink"] :is(.card, dialog, .savebar, .lockbar)::before,
+  :root[data-theme="ink"] :is(#shell-bar .nav-link[aria-current="page"], .page-head h1)::after { display: none; }
+  :root[data-theme="ink"] :is(.card, dialog, .savebar, .lockbar, button, .button,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    border: 1px solid CanvasText; border-image: none; }
+  :root[data-theme="ink"] :is(.list-row, #shell-bar) { background-image: none; border-color: CanvasText; }
+}
+/* Without mask support the frames fall back to the thin rule of the other themes. */
+@supports not ((mask-image: none) or (-webkit-mask-image: none)) {
+  :root[data-theme="ink"] :is(.card, dialog, .savebar, .lockbar) { border-color: var(--rule); }
+}
+
+/* ------------------------------------------------------------------ theme rules: Kryształ (0.37.0)
+
+   Decoration of the theme Kryształ (op. 2026-11-21, web/design.md).  Tokens and keywords only. */
+
+/* Grouped lists: cards without frame; title, rows and table cells on 0.5 px hairlines (one device pixel on a dense
+   screen); the row inset is the card padding. */
+:root[data-theme="crystal"] .card { border-color: transparent; }
+:root[data-theme="crystal"] :is(.card > h2:first-child, .card > .section-heading:first-child,
+  .card > .mem-head:first-child) { border-bottom-width: 0.5px; }
+:root[data-theme="crystal"] :is(.card > h2:first-child, .section-heading h2) { font-weight: 600; }
+:root[data-theme="crystal"] :is(.list-row, .mem-tbl th, .mem-tbl td) { border-width: 0.5px; }
+/* Large title: bold, tight tracking, the same size on the phone. */
+:root[data-theme="crystal"] .page-head h1 { font-size: var(--fs-page); letter-spacing: -0.4px; }
+/* Filled buttons and fields without a frame; a refused field keeps its fault frame. */
+:root[data-theme="crystal"] :is(button, .button, button:hover, .button:hover) { border-color: transparent; }
+:root[data-theme="crystal"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select,
+  textarea):not([aria-invalid="true"]) { border-color: transparent; }
+/* Chip groups as a segmented control: one rounded track, the chosen segment white and raised. */
+:root[data-theme="crystal"] .chips { gap: 2px; width: fit-content; max-width: 100%; padding: 2px;
+  border-radius: var(--r-chip); background: var(--well); }
+:root[data-theme="crystal"] .chips button { border-radius: 7px; background: transparent; color: var(--ink); }
+:root[data-theme="crystal"] .chips button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--housing); color: var(--ink);
+  box-shadow: var(--seg-lift); }
+:root[data-theme="crystal"] .chips button[aria-pressed="true"] .count { background: var(--rule); color: var(--ink-2); }
+/* Translucent header and tab bar with a hairline rule. */
+:root[data-theme="crystal"] #shell-head { border-bottom: 0.5px solid var(--rule);
+  -webkit-backdrop-filter: saturate(180%) blur(var(--head-blur));
+  backdrop-filter: saturate(180%) blur(var(--head-blur)); }
+:root[data-theme="crystal"] #shell-bar { border-top: 0.5px solid var(--rule); background: var(--head-fill);
+  -webkit-backdrop-filter: saturate(180%) blur(var(--head-blur));
+  backdrop-filter: saturate(180%) blur(var(--head-blur)); }
+/* Tab labels in --ink-2: the bar is translucent, and over the dark log console --ink-3 fell to 3.6:1 (axe walk
+   2026-11-21). */
+:root[data-theme="crystal"] #shell-bar .nav-link:not([aria-current="page"]) { color: var(--ink-2); }
+/* Switch: 51 x 31 px track without frame, a 27 px white knob with a soft shadow. */
+:root[data-theme="crystal"] input[type="checkbox"][role="switch"] { width: 51px; height: 31px;
+  border-color: transparent; background: var(--well); }
+:root[data-theme="crystal"] input[type="checkbox"][role="switch"]::before { top: 1px; left: 1px; width: 27px;
+  height: 27px; background: var(--housing); box-shadow: var(--knob-lift); }
+:root[data-theme="crystal"] input[type="checkbox"][role="switch"]:checked::before { transform: translateX(20px);
+  background: var(--housing); }

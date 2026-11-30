@@ -1,0 +1,9 @@
+{
+  "name": "cpu_stats",
+  "version": "0.1.0",
+  "description": "CPU load from the FreeRTOS task run-time counters: load per window and per task, and the 1 min / 15 min / 1 h load averages of each core (minute ring). Pure logic, no hardware; not thread-safe: one writer, readers under the caller's lock.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

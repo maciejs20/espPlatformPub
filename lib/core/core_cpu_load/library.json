@@ -1,0 +1,9 @@
+{
+  "name": "core_cpu_load",
+  "version": "0.1.0",
+  "description": "Result of the CPU load sampler (per core and per task) and its JSON object; parser of the power management mode table (time per CPU clock) and lock table and their JSON. Pure logic without state: a call reads only its arguments, so any thread. No SDK, no log, no RTOS.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

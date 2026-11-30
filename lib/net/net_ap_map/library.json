@@ -1,0 +1,13 @@
+{
+  "name": "net_ap_map",
+  "version": "0.1.0",
+  "description": "AP map of the configuration AP (since 0.32.0): every access point heard by the last full scan, the strongest one of an SSID and the per-SSID network list. Pure logic; one owner, the net task, not thread-safe. Tests: test_net_ap_map.",
+  "dependencies": {
+    "net_wifi_roam": "*",
+    "wifi_scan_list": "*"
+  },
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

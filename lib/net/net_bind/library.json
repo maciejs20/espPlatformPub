@@ -1,0 +1,9 @@
+{
+  "name": "net_bind",
+  "version": "0.1.0",
+  "description": "Decisions of a port 24 shell address binding like the CLU RTCS: ARP probe steps, fallback address tries, link state while unbound. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "diag_tfbus_analysis",
+  "version": "0.1.0",
+  "description": "Passive TF-Bus analysis: line facts, frame end by length and XOR, request/reply tracking with the bus and module errors, module table, error log, and the pipeline that hands parts, transactions and errors to observers. Pure logic (C++ std only), no SDK, no log, no RTOS; value classes with one owner task, readers copy under the owner's lock.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

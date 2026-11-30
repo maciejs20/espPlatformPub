@@ -1,0 +1,9 @@
+{
+  "name": "psram_health",
+  "version": "0.1.0",
+  "description": "PSRAM health decisions (Z-187): low free PSRAM warning and the one boot report. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

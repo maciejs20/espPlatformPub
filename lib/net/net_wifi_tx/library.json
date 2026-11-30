@@ -1,0 +1,9 @@
+{
+  "name": "net_wifi_tx",
+  "version": "0.1.0",
+  "description": "Wi-Fi transmit power limit choice and change-only application tracker, pure logic. valid_request/wanted: any task; TxTracker: one owner, the net task; not thread-safe. Tests: test_net_wifi_tx.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "captive_host",
+  "version": "0.1.0",
+  "description": "Host and origin checks of HTTP requests to the panel web server (captive portal, cross-site requests). Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

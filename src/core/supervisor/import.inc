@@ -1,0 +1,61 @@
+// Included inside namespace supervisor: short names of the shared state and helpers of src/core/supervisor/, as
+// when the whole supervisor was one file.
+namespace
+{
+using internal::add_task_row;
+using internal::all_tasks_alive;
+using internal::analyse_previous_run;
+using internal::apply_wdt;
+using internal::build_reset_text;
+using internal::crash_streak_decay;
+using internal::header_commit;
+using internal::s_header_mux;
+using internal::header_crc;
+using internal::header_valid;
+using internal::heap_watchdog;
+using internal::sample_wall_clock;
+using internal::is_crash;
+using internal::kMagic;
+using internal::kVersion;
+using internal::RtcDiag;
+using internal::kMaxTasks;
+using internal::kRestartNames;
+using internal::kTag;
+using internal::kTaskCount;
+using internal::load_coredump_info;
+using internal::log_previous_run;
+using internal::ota_check_on_boot;
+using internal::ota_rollback;
+using internal::ota_validate;
+using internal::reset_reason_str;
+using internal::s_core;
+using internal::s_heap_low_since_ms;
+using internal::s_expected_tasks;
+using internal::s_http_alive_ms;
+using internal::s_http_started;
+using internal::s_last_heap_check_ms;
+using internal::s_ota_pending;
+using internal::s_pending_restart;
+using internal::s_pending_restart_at;
+using internal::s_prev;
+using internal::s_prev_restart;
+using internal::s_reset_reason;
+using internal::s_reset_text;
+using internal::s_rtc;
+using internal::s_culprit;
+using internal::s_culprit_subsystem;
+using internal::s_decision;
+using internal::s_refused_reason;
+using internal::s_restarts_refused;
+using internal::counters_from_rtc;
+using internal::counters_to_rtc;
+using internal::restart_permitted;
+using internal::restart_unchecked;
+using internal::s_setup_done_ms;
+using internal::s_task_handles;
+using internal::stack_free_bytes;
+using internal::stack_free_now;
+using internal::stage_name;
+using internal::task_name;
+using internal::uptime_ms;
+}

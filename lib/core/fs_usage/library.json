@@ -1,0 +1,9 @@
+{
+  "name": "core_fs_usage",
+  "version": "0.1.0",
+  "description": "When the cached LittleFS usage figure of the memory page is walked again (Z-752): missing, or asked for and older than the maximum age. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

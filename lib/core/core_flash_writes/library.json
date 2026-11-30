@@ -1,0 +1,9 @@
+{
+  "name": "core_flash_writes",
+  "version": "0.1.0",
+  "description": "Flash write counter table (docs/contract.md section 22): writers by name with operations, bytes and the time of the last write, and its JSON object. Pure logic, no SDK, no log, no RTOS; a Table is not thread-safe: the caller serialises access (src/core/flash_writes holds it under a mutex).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

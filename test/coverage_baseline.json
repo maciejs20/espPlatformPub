@@ -1,0 +1,178 @@
+{
+  "core/board_base": {
+    "branch": 75.0,
+    "line": 88.9
+  },
+  "core/clu_watchdog_log": {
+    "branch": 80.6,
+    "line": 98.0
+  },
+  "core/core_boot_mark": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_boot_wait": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_clock": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_cpu_clock": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_cpu_load": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_fs_probe": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_fs_recovery": {
+    "branch": 97.1,
+    "line": 100.0
+  },
+  "core/core_log_tail": {
+    "branch": 90.0,
+    "line": 100.0
+  },
+  "core/core_product_switch": {
+    "branch": 96.2,
+    "line": 100.0
+  },
+  "core/core_rtc_ds3231": {
+    "branch": 93.9,
+    "line": 100.0
+  },
+  "core/core_rtc_pcf85063": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/core_rtc_time": {
+    "branch": 98.3,
+    "line": 100.0
+  },
+  "core/core_text": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/cpu_stats": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/crash_escalation": {
+    "branch": 26.2,
+    "line": 34.3
+  },
+  "core/fs_usage": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/heap_page": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/log_ring": {
+    "branch": 90.3,
+    "line": 96.8
+  },
+  "core/mem_health": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/mem_registry": {
+    "branch": 89.4,
+    "line": 97.5
+  },
+  "core/psram_health": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "core/status_hold": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "diag/diag_tfbus_analysis": {
+    "branch": 91.8,
+    "line": 98.5
+  },
+  "diag/diag_tfbus_monitor": {
+    "branch": 89.5,
+    "line": 99.7
+  },
+  "net/net_bind": {
+    "branch": 97.8,
+    "line": 98.5
+  },
+  "net/net_phy": {
+    "branch": 96.6,
+    "line": 98.8
+  },
+  "net/net_portal_reg": {
+    "branch": 93.5,
+    "line": 99.3
+  },
+  "net/net_socket_budget": {
+    "branch": 96.1,
+    "line": 100.0
+  },
+  "net/net_text": {
+    "branch": 90.9,
+    "line": 100.0
+  },
+  "net/net_uplink": {
+    "branch": 98.0,
+    "line": 98.5
+  },
+  "net/net_wifi_ps": {
+    "branch": 92.9,
+    "line": 100.0
+  },
+  "net/net_wifi_tx": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "net/net_wifi_roam": {
+    "branch": 97.4,
+    "line": 100.0
+  },
+  "net/wifi_scan_list": {
+    "branch": 92.3,
+    "line": 100.0
+  },
+  "web/asset_cache": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "web/captive_host": {
+    "branch": 97.6,
+    "line": 100.0
+  },
+  "web/etag_match": {
+    "branch": 98.8,
+    "line": 100.0
+  },
+  "web/json_stream": {
+    "branch": 89.9,
+    "line": 97.8
+  },
+  "web/stream_scan": {
+    "branch": 93.7,
+    "line": 100.0
+  },
+  "web/web_body": {
+    "branch": 100.0,
+    "line": 100.0
+  },
+  "web/web_load": {
+    "branch": 94.2,
+    "line": 100.0
+  },
+  "web/web_ws_push": {
+    "branch": 97.3,
+    "line": 100.0
+  }
+}

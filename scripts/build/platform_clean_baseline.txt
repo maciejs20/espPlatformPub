@@ -1,0 +1,4 @@
+# Files of the shared tree with product names when check_platform_clean.py came in: "<lines> <file>"; only ever lowered.
+1 platformio_common.ini
+1 test/native/net/test_portal_reg/test_portal_reg.cpp
+3 test/native/web/test_captive_host/test_captive_host.cpp

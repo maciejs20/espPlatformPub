@@ -1,0 +1,52 @@
+From ce82719ec1d1a144a51121fda449c7a1c6be87ee Mon Sep 17 00:00:00 2001
+From: Ferdinand Bachmann <ferdinand.bachmann@go-e.com>
+Date: Mon, 15 Jun 2026 14:46:33 +0200
+Subject: [PATCH] fix(heap_task_info): Fix incorrect current_usage subtraction
+ on realloc()
+
+---
+ components/heap/heap_task_info.c | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/components/heap/heap_task_info.c b/components/heap/heap_task_info.c
+index 8844e4fea82..97868dcaa20 100644
+--- a/components/heap/heap_task_info.c
++++ b/components/heap/heap_task_info.c
+@@ -338,11 +338,8 @@ HEAP_IRAM_ATTR void heap_caps_update_per_task_info_realloc(heap_t *heap, void *o
+     SLIST_FOREACH(task_info, &task_stats, next_task_info) {
+         if (task_info->task_stat.handle == old_task) {
+             heap_stats_t *heap_stats = NULL;
+-            task_info->task_stat.overall_current_usage -= old_size;
+             STAILQ_FOREACH(heap_stats, &task_info->heaps_stats, next_heap_stat) {
+                 if (heap_stats->heap == heap->heap) {
+-                    heap_stats->heap_stat.current_usage -= old_size;
+-                    heap_stats->heap_stat.alloc_count--;
+ 
+                     /* remove the alloc from the list. The updated alloc stats are added later
+                      * in the function */
+@@ -354,6 +351,13 @@ HEAP_IRAM_ATTR void heap_caps_update_per_task_info_realloc(heap_t *heap, void *o
+                             break;
+                         }
+                     }
++
++                    if (alloc_stat != NULL) {
++                        heap_stats->heap_stat.current_usage -= old_size;
++                        heap_stats->heap_stat.alloc_count--;
++                        task_info->task_stat.overall_current_usage -= old_size;
++                    }
++
+                     break;
+                 }
+             }
+@@ -430,6 +434,8 @@ HEAP_IRAM_ATTR void heap_caps_update_per_task_info_free(heap_t *heap, void *ptr)
+                         heap_stats->heap_stat.current_usage -= alloc_stat->alloc_stat.size;
+                         task_info->task_stat.overall_current_usage -= alloc_stat->alloc_stat.size;
+                     }
++
++                    break;
+                 }
+             }
+ 
+-- 
+2.53.0
+

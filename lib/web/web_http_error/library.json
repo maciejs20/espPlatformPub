@@ -1,0 +1,9 @@
+{
+  "name": "web_http_error",
+  "version": "0.1.0",
+  "description": "Server error replies of the web server (since 0.32.0): Polish texts of the httpd error statuses and a once-per-code log guard. text() is pure (any task); OncePerCode has one owner per object, not thread-safe. Tests: test_web_http_error.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

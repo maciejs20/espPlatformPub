@@ -1,0 +1,8 @@
+{"files": [
+ {"file": "lib/core/foo/src/foo.cpp", "lines": [
+  {"line_number": 10, "count": 3, "branches": [{"count": 1}, {"count": 0}]},
+  {"line_number": 10, "count": 0, "branches": [{"count": 0}, {"count": 2}]},
+  {"line_number": 11, "count": 0, "branches": []},
+  {"line_number": 12, "count": 5, "branches": []},
+  {"line_number": 13, "count": 0, "branches": [], "gcovr/noncode": true}]}
+]}

@@ -1,0 +1,9 @@
+{
+  "name": "clu_watchdog_log",
+  "version": "0.1.0",
+  "description": "a:\\WATCHDOG.LOG of the CLU (F-94, D-40): line format, time of the expiry and the write decision, pure logic. Tests: test_clu_watchdog_log.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

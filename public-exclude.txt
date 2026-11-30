@@ -1,0 +1,12 @@
+# Paths left out of the public copy of this tree (scripts/release/make_public.py --exclude-file, gitignore syntax).
+# Agent instructions: rules for coding agents, not part of the source-available code.
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+# Pinned copy of the operator's coding rule set (agent instructions, maintained elsewhere).
+docs/coding-rules/
+# Task and supervisor files of agents, should one ever be committed.
+todo/
+nadzor/
+# Synology file system metadata.
+@eaDir/

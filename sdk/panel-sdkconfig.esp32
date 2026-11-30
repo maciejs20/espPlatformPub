@@ -1,0 +1,14 @@
+# SDK overrides for the esp32 libraries of the own Arduino SDK package esp32-3.3.8-h-panel (Z-877, Z-921).
+# Read by scripts/build/build_sdk.sh, appended to the builder's configs/defconfig.esp32; every other SDK option keeps
+# the base value. One CONFIG_ line per override.
+# Socket limit: CLU TCP port 2001 (30 clients + listener), httpd (6 + 2), UDP, telnet, MQTT, Modbus TCP (4) and the
+# startupPortal client need 47 sockets; FD_SETSIZE 64 - 48 leaves 16 file descriptors for VFS (files, UART, console).
+CONFIG_LWIP_MAX_SOCKETS=48
+# Every socket may be an active TCP connection; the base limit of 16 would cap TCP below the socket limit.
+CONFIG_LWIP_MAX_ACTIVE_TCP=48
+# Lets the platform CPU clock function use esp_pm_configure, which answers NOT_SUPPORTED without it (op. 2026-11-01).
+# No tickless idle and no light sleep: a product that never calls the function keeps its fixed start-up clock.
+CONFIG_PM_ENABLE=y
+# No routing between interfaces: a client of the open configuration AP must not reach the LAN (Z-960); NAT
+# (CONFIG_LWIP_IPV4_NAPT) depends on it and goes with it.
+CONFIG_LWIP_IP_FORWARD=n

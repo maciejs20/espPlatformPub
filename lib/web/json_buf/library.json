@@ -1,0 +1,9 @@
+{
+  "name": "web_json_buf",
+  "version": "0.1.0",
+  "description": "JSON text written into a caller's fixed buffer with an overflow flag; strings escaped exactly like JavaScript JSON.stringify. No heap, no hardware; one writer belongs to one task (not thread-safe), unshared writers on any thread.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

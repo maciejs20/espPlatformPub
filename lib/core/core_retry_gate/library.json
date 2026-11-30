@@ -1,0 +1,9 @@
+{
+  "name": "core_retry_gate",
+  "version": "0.1.0",
+  "description": "Retry gate: says when a failed operation may be tried again (first try at once, then at most once per interval on a wrapping millisecond clock). Header only, no hardware; one object belongs to one task (not thread-safe).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

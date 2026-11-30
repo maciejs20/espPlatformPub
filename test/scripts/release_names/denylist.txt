@@ -1,0 +1,2 @@
+# Deny-list of the self-tests of scan_release.py (neutral words, no real value).
+examplenet

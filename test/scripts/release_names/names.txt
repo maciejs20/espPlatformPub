@@ -1,0 +1,7 @@
+# Names file of the self-tests of check_platform_clean.py (neutral words, no real name).
+acmecorp
+widgetbridge
+gizmo bridge
+example-owner
+=Gizmo
+=GIZMO_

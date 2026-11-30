@@ -1,0 +1,9 @@
+{
+  "name": "mem_registry",
+  "version": "0.1.0",
+  "description": "Memory registry logic of the Memory page (operator 2026-10-13): named blocks per memory kind, pointer tracking, sorting, unattributed bytes, XIP page math, partition names. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

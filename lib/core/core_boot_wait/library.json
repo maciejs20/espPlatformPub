@@ -1,0 +1,9 @@
+{
+  "name": "core_boot_wait",
+  "version": "0.1.0",
+  "description": "Serial wait decision at start (Z-882, op. 2026-10-29): wait for a terminal after power-on or a USB reset unless a CLU project is stored. Pure logic, no hardware, no shared state (any task).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

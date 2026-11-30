@@ -1,0 +1,9 @@
+{
+  "name": "core_crc",
+  "version": "0.1.0",
+  "description": "CRC-32 (IEEE 802.3) of byte blocks, continuable over several blocks. No hardware, no state; any thread.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

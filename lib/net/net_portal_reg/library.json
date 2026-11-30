@@ -1,0 +1,9 @@
+{
+  "name": "net_portal_reg",
+  "version": "0.1.0",
+  "description": "startupPortal registration contract of the panel: request body, registry URL, slug and token checks, ping and answer checks, mDNS discovery query and answer, heartbeat schedule. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

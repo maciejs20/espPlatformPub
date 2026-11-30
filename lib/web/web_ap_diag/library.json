@@ -1,0 +1,12 @@
+{
+  "name": "web_ap_diag",
+  "version": "0.1.0",
+  "description": "Web lines of configuration-AP clients, pure logic: per-boot line budget per client address and the exact line formats (connect, refusal, request with the Host verdict, suppression). Budget has one owner, the httpd task; not thread-safe. Tests: test_web_ap_diag.",
+  "dependencies": [
+    { "name": "captive_host" }
+  ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

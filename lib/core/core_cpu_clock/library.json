@@ -1,0 +1,9 @@
+{
+  "name": "core_cpu_clock",
+  "version": "0.1.0",
+  "description": "CPU clock values of the platform function: range for ESP-IDF power management, fixed clock lookup, log names. Pure logic without state, thread-safe. No SDK, no log, no RTOS.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

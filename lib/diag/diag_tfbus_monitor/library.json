@@ -1,0 +1,9 @@
+{
+  "name": "diag_tfbus_monitor",
+  "version": "0.1.0",
+  "description": "TF-Bus module monitor: an observer of the TF-Bus analysis that keeps per-address reply statistics in time buckets, the module supply voltage and last reply, a bus summary, the rules module silent / missed replies / supply low with the product's limits, and the learned address-serial map with its JSON form. Pure logic (C++ std, ArduinoJson), no SDK, no log, no RTOS; one owner task, readers copy under the owner's lock.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

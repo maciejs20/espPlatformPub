@@ -1,0 +1,9 @@
+{
+  "name": "mqtt_queue",
+  "version": "0.1.0",
+  "description": "Byte-bounded FIFO of MQTT messages (topic, payload, retain) in caller-given storage, for the direct sender mqtt_send. Not thread-safe: the owner locks. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

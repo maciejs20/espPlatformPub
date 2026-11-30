@@ -1,0 +1,9 @@
+{
+  "name": "web_body",
+  "version": "0.1.0",
+  "description": "Request body decisions of the panel web API (Z-861): size check and allocation, whole-body receive deadline, parse error mapping. Pure functions, no state, callable from any task.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

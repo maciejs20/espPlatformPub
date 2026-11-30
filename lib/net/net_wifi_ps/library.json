@@ -1,0 +1,9 @@
+{
+  "name": "net_wifi_ps",
+  "version": "0.1.0",
+  "description": "Wi-Fi power save mode choice and change-only application tracker, pure logic. WifiPsTracker: one owner, the net task; not thread-safe. Tests: test_net_wifi_ps.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "web_json_stream",
+  "version": "0.1.0",
+  "description": "Streamed JSON replies of the panel web server (Z-743): a bounded chunk writer and a composer that writes one reply from many small ArduinoJson documents, byte-identical to one serialised document. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

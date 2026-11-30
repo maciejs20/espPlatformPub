@@ -1,0 +1,69 @@
+Archive member included to satisfy reference by file (symbol)
+
+.pio/build/x/libtlsc.a(tlsapi.c.o)
+                              .pio/build/x/src/main.cpp.o (tlsc_ref_only_in_archive_list)
+
+Discarded input sections
+
+ .text.tlsc_discarded
+                0x00000000       0x10 .pio/build/x/libtlsc.a(tlsapi.c.o)
+ .text.rtcdrv_discarded
+                0x00000000       0x10 .pio/build/x/librtcdrv.a(rtcdrv_obj.c.o)
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+iram0_0_seg      0x40370000         0x00060000         xr
+
+Linker script and memory map
+
+                0x3fc88000                _data_start = ABSOLUTE (.)
+                0x00000000                . = ALIGN (0x4)
+ .iram1.0       0x40374000       0x20 esp-idf/freertos/libfreertos.a(port.c.obj)
+                0x40374000                vPortYield
+ .text.app_main
+                0x42000010       0x30 .pio/build/x/src/main.cpp.o
+                0x42000010                app_main
+ .literal.tlsc_pushnil
+                0x42000040        0x4 .pio/build/x/libtlsc.a(tlsapi.c.o)
+ .text.tlsc_pushnil
+                0x42000044       0x1c .pio/build/x/libtlsc.a(tlsapi.c.o)
+                0x42000044                tlsc_pushnil
+ .text.tlsc_settop
+                0x42000060       0x20 .pio/build/x/libtlsc.a(tlsapi.c.o)
+ .text.tlscL_checkinteger
+                0x42000080       0x28 .pio/build/x/libtlsc.a(lauxlib.c.o)
+                0x42000080                tlscL_checkinteger
+                0x420000a8                tlscopen_base
+ .text._ZN3abc4bindEP9tlsc_State
+                0x420000c0       0x40 .pio/build/x/libclu_objects.a(bind.cpp.o)
+ .text.rtcdrv_obj_create
+                0x42000100       0x40 .pio/build/x/librtcdrv.a(rtcdrv_obj.c.o)
+                0x42000100                rtcdrv_obj_create
+                0x42000140                _rtcdrv_area_intersect
+ .text._ZN5alpha5startEv
+                0x42000180       0x20 .pio/build/x/src/x/x.cpp.o
+                0x42000180                _ZN5alpha5startEv
+ .text._ZNK7modules8Registry4findEv
+                0x420001a0       0x20 .pio/build/x/src/x/registry.cpp.o
+ .data._ZTVN13driver_model6ClientE
+                0x3fc90000       0x8 .pio/build/x/src/x.cpp.o
+                0x3fc90000                _ZTVN13driver_model6ClientE
+ .data._ZZN13sensors_model4scanEvE5count
+                0x3fc90010       0x8 .pio/build/x/src/x.cpp.o
+                0x3fc90010                _ZZN13sensors_model4scanEvE5count
+ .data._ZN3web12_GLOBAL__N_112s_alpha_lastE
+                0x3fc90020       0x8 .pio/build/x/src/x.cpp.o
+                0x3fc90020                _ZN3web12_GLOBAL__N_112s_alpha_lastE
+ .data._ZN3app12_GLOBAL__N_17s_startE
+                0x3fc90030       0x8 .pio/build/x/src/x.cpp.o
+                0x3fc90030                _ZN3app12_GLOBAL__N_17s_startE
+ .text._ZN10wifi_model12prefix_validEPKcj
+                0x420001c0       0x20 .pio/build/x/libx_text.a(x_text.cpp.o)
+                0x420001c0                _ZN10wifi_model12prefix_validEPKcj
+ .text._ZN10net_broker16parse_broker_urlEPKcRNS_9BrokerUrlE
+                0x420001e0       0x20 .pio/build/x/libnet_text.a(net_text.cpp.o)
+                0x420001e0                _ZN10net_broker16parse_broker_urlEPKcRNS_9BrokerUrlE
+ .rodata.kVersion
+                0x3c000000        0x8 .pio/build/x/src/core/version.cpp.o
+                0x3c000000                kVersion

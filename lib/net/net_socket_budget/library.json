@@ -1,0 +1,9 @@
+{
+  "name": "net_socket_budget",
+  "version": "0.1.0",
+  "description": "lwIP socket budget of the panel: per-service socket plan, worst-case sum, web client limit during the TFTP window and the telnet listener rules. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

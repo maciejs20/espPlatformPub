@@ -1,0 +1,9 @@
+{
+  "name": "notify_handoff",
+  "version": "0.1.0",
+  "description": "One-slot request handoff of the fault notifier (the admin's test request, review R-19): an asking task hands a request to the owner task, which claims it before carrying it out; the asker may drop it only while unclaimed. Lock-free on one std::atomic; thread-safe for one asker and one owner; the object must live in internal RAM (compare-exchange fails on PSRAM on Xtensa).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

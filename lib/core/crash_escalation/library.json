@@ -1,0 +1,9 @@
+{
+  "name": "core_crash_escalation",
+  "version": "0.1.0",
+  "description": "Crash-loop escalation: which subsystem crashed, the RTC counters and the boot decision (what is switched off). No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

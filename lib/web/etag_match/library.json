@@ -1,0 +1,9 @@
+{
+  "name": "etag_match",
+  "version": "0.1.0",
+  "description": "If-None-Match decision of a revalidated JSON reply (RFC 9110 weak comparison). Pure logic, no state, safe from any thread.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "web_session",
+  "version": "0.1.0",
+  "description": "Shared login logic of the device web panel: password rule, PBKDF2 stored form, lockout per source, per-boot cookie sessions, CSRF check, route access matrix, refusal log throttle. Crypto primitives and random injected. Not thread-safe, one owning task (httpd).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

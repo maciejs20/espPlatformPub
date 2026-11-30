@@ -1,0 +1,9 @@
+{
+  "name": "core_log_tail",
+  "version": "0.1.0",
+  "description": "Tail of the last log lines kept across a software restart (Z-881): a circular text area with a CRC-checked header placed by the firmware in RTC memory that survives a restart but not a power loss. Pure logic; one region is written by one caller at a time (the restart path) and read once at boot.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

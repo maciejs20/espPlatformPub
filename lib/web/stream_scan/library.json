@@ -1,0 +1,9 @@
+{
+  "name": "stream_scan",
+  "version": "0.1.0",
+  "description": "Pattern search in a stream fed in chunks of any length (also across chunk boundaries). Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

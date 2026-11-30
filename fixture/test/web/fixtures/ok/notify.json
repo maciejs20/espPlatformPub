@@ -1,0 +1,218 @@
+{
+ "page": {
+  "windows": 1,
+  "budget": false,
+  "recipientRequired": false,
+  "logEntries": 20,
+  "channels": true,
+  "keys": {
+   "enabled": "notifyEnabled",
+   "prefix": "notifyPrefix",
+   "name": "notifyName",
+   "dailyCap": "notifyDailyCap",
+   "segments": "notifySegments",
+   "severities": "notifyLevels",
+   "codes": "notifyCodes",
+   "awaitAnswer": "notifyAnswer",
+   "recipient": "notifyRecipient",
+   "mqttFormat": "notifyMqttFormat"
+  },
+  "routes": {
+   "status": "/api/notify",
+   "catalog": "/api/notify/catalog",
+   "settings": "/api/settings/notify",
+   "test": "/api/notify/test",
+   "check": "/api/notify/check"
+  },
+  "channelKeys": {
+   "channel": "notifyChannel",
+   "szybkismsToken": "notifySzybkismsToken",
+   "szybkismsNumber": "notifySzybkismsNumber",
+   "szybkismsType": "notifySzybkismsType",
+   "szybkismsSender": "notifySzybkismsSender",
+   "szybkismsSandbox": "notifySzybkismsSandbox",
+   "pushoverToken": "notifyPushoverToken",
+   "pushoverUser": "notifyPushoverUser",
+   "clearSuffix": "Clear",
+   "setSuffix": "Set"
+  }
+ },
+ "settings": {
+  "notifyEnabled": true,
+  "notifyPrefix": "fixture",
+  "notifyName": "Fixture",
+  "notifyDailyCap": 15,
+  "notifySegments": 1,
+  "notifyRecipient": "ops",
+  "notifyLevels": {
+   "critical": {
+    "enabled": true,
+    "window": "00:00-24:00",
+    "gatherS": 60,
+    "repeatS": 7200,
+    "dailyCap": 10
+   },
+   "error": {
+    "enabled": true,
+    "window": "07:00-22:00",
+    "gatherS": 300,
+    "repeatS": 28800,
+    "dailyCap": 5
+   },
+   "warning": {
+    "enabled": true,
+    "window": "08:00-20:00",
+    "gatherS": 900,
+    "repeatS": 0,
+    "dailyCap": 3
+   }
+  },
+  "notifyCodes": {
+   "DISK_FULL": {
+    "enabled": true,
+    "severity": "error"
+   }
+  },
+  "notifyAnswer": true,
+  "notifyMqttFormat": "generic",
+  "notifyChannel": "mqtt",
+  "notifySzybkismsTokenSet": true,
+  "notifySzybkismsNumberSet": false,
+  "notifySzybkismsType": 1,
+  "notifySzybkismsSender": "",
+  "notifySzybkismsSandbox": false,
+  "notifyPushoverTokenSet": false,
+  "notifyPushoverUserSet": false
+ },
+ "path": {
+  "mqttEnabled": true,
+  "connected": true,
+  "lastAnswer": {
+   "atMs": 1767222000000,
+   "outcome": "sent",
+   "error": ""
+  },
+  "configFault": null,
+  "bridgeSilent": false,
+  "inFlight": false,
+  "channel": "mqtt",
+  "gatewayDown": false,
+  "backoffUntilMs": null
+ },
+ "warnings": [
+  {
+   "code": "recipientMissing",
+   "severities": [
+    "error",
+    "warning"
+   ]
+  }
+ ],
+ "today": {
+  "day": 20454,
+  "critical": 1,
+  "error": 0,
+  "warning": 0,
+  "total": 1
+ },
+ "queue": [
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "gather",
+   "recovery": false,
+   "dueMs": 1767225600000
+  },
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "hours",
+   "recovery": false
+  },
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "repeat",
+   "recovery": false,
+   "dueMs": 1767225600000
+  },
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "cap",
+   "recovery": false
+  },
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "recipient",
+   "recovery": false,
+   "dueMs": 1767225600000
+  },
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "path",
+   "recovery": false
+  },
+  {
+   "code": "LINK_DOWN",
+   "source": "fixture",
+   "severity": "critical",
+   "reason": "held",
+   "recovery": false,
+   "dueMs": 1767225600000
+  }
+ ],
+ "log": [
+  {
+   "id": 3,
+   "atMs": 1767222000000,
+   "severity": "test",
+   "recipient": "ops",
+   "faults": [],
+   "text": "Test Fixture: powiadomienia dzialaja, 23:00",
+   "ref": "notify-3",
+   "outcome": "sent",
+   "error": "",
+   "recipients": [
+    {
+     "id": "ops",
+     "status": "sent",
+     "hint": "",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "atMs": 1767218400000,
+   "severity": "critical",
+   "recipient": "ops",
+   "faults": [
+    {
+     "code": "LINK_DOWN",
+     "source": "fixture"
+    }
+   ],
+   "text": "KRYT Fixture: brak połączenia",
+   "ref": "notify-2",
+   "outcome": "notSent",
+   "error": "",
+   "recipients": [
+    {
+     "id": "ops",
+     "status": "failed",
+     "hint": "numer nieaktywny",
+     "detail": "kod 7"
+    }
+   ]
+  }
+ ]
+}

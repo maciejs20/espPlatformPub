@@ -1,0 +1,9 @@
+{
+  "name": "core_heap_page",
+  "version": "0.1.0",
+  "description": "One page of the internal heap walk of GET /api/memory/heap (Z-742): the used blocks at or above an address, the lowest ones in address order, kept in a caller buffer without allocating. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

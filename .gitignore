@@ -1,0 +1,17 @@
+# PlatformIO
+.pio/
+.vscode/
+
+# settings for one machine only (workspace_dir)
+platformio_local*.ini
+
+# generated at compile time
+include/gen/
+__pycache__/
+
+# build output of the scripts
+/bin/
+/build/
+
+# file system metadata
+.DS_Store

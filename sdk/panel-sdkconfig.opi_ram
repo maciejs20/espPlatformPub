@@ -1,0 +1,5 @@
+# SDK overrides of the octal PSRAM builds of the own Arduino SDK package esp32-3.3.8-h-panel (Z-921). Read by
+# scripts/build/build_sdk.sh, appended to the builder's configs/defconfig.opi_ram, as Espressif's high_perf package
+# esp32-3.2.0-h does. One CONFIG_ line per override.
+# Code and read-only data run from PSRAM: flash operations (NVS, OTA) then do not stall an RGB display.
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y

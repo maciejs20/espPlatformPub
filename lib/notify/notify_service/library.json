@@ -1,0 +1,10 @@
+{
+  "name": "notify_service",
+  "version": "0.1.0",
+  "description": "Fault notifier service (sms-alerts.md): runs the policy, queues the decided messages for the MQTT transport, refunds a message that never left, keeps the log, the in-flight list, the path state and the warnings, and writes the state file form. No I/O. One owner task; not thread-safe.",
+  "dependencies": [ { "name": "notify_policy" }, { "name": "notify_transport" } ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

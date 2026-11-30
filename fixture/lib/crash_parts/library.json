@@ -1,0 +1,9 @@
+{
+  "name": "core_crash_parts",
+  "version": "0.1.0",
+  "description": "The parts of the fixture product for crash_escalation, as header lists: subsystems, task table, what the escalation may leave out. Constants only, so usable from any task. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

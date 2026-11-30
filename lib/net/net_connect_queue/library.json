@@ -1,0 +1,9 @@
+{
+  "name": "net_connect_queue",
+  "version": "0.1.0",
+  "description": "TCP connect requests handed to the net task (Z-878): lock-free request slots (queued, running, started, failed, abandoned) with generation tickets. post/take/release from any task, begin/finish from the one executing task; slots must live in internal RAM (atomic compare-exchange). No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

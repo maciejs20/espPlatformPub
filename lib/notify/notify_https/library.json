@@ -1,0 +1,17 @@
+{
+  "name": "notify_https",
+  "version": "0.1.0",
+  "description": "HTTPS notification channels szybkisms.pl and Pushover (sms-alerts.md Transport): channel settings with protected values, request builders (bodies byte-identical to the Node JSON.stringify), the mapping of a reply to an outcome, the connection check, reply redaction, the HTTPS transport over an injected HTTP port and clocks, and the channel hook of the notifier service (backoff, gateway down, settings fingerprint). The functions are pure, safe from any task, the caller owns its copies; HttpTransport and HttpsHook have one owner task and are not thread-safe.",
+  "dependencies": [
+    { "name": "notify_policy" },
+    { "name": "notify_transport" },
+    { "name": "notify_service" },
+    { "name": "notify_api" },
+    { "name": "core_text" },
+    { "name": "web_json_buf" }
+  ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

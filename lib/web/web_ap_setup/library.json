@@ -1,0 +1,9 @@
+{
+  "name": "web_ap_setup",
+  "version": "0.1.0",
+  "description": "Whether the page offers the Wi-Fi setup wizard (GET /api/auth apSetup), pure logic. Pure function, any task. Tests: test_web_ap_setup.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "notify_transport",
+  "version": "0.1.0",
+  "description": "Fault notifier MQTT transport (sms-alerts.md §Transport): the generic notification or the zteBridge order as contract data, answer parsing and the state machine (publish, broker ack, answer, bounded retries) over an injected port and clocks. One owner task; not thread-safe.",
+  "dependencies": [ { "name": "notify_policy" }, { "name": "core_text" } ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

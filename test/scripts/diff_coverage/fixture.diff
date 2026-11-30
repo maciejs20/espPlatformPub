@@ -1,0 +1,13 @@
+diff --git a/lib/core/foo/src/foo.cpp b/lib/core/foo/src/foo.cpp
+--- a/lib/core/foo/src/foo.cpp
++++ b/lib/core/foo/src/foo.cpp
+@@ -9,0 +10,4 @@
++a
++b
++c
++d
+diff --git a/lib/vendor/x/x.cpp b/lib/vendor/x/x.cpp
+--- a/lib/vendor/x/x.cpp
++++ b/lib/vendor/x/x.cpp
+@@ -1 +1 @@
++v

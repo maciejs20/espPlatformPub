@@ -1,0 +1,12 @@
+{
+  "name": "core_rtc_time",
+  "version": "0.2.0",
+  "description": "Shared part of the board RTC codecs: BCD bytes, civil time fields <-> UTC epoch, the validity bound. Pure logic, no hardware.",
+  "dependencies": [
+    { "name": "core_clock" }
+  ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "core_clock",
+  "version": "0.1.0",
+  "description": "Clock facts and decisions on every board: the valid-time bound, the time source names, the board RTC store log rule and start restore order. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

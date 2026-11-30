@@ -1,0 +1,9 @@
+{
+  "name": "core_boot_mark",
+  "version": "0.1.0",
+  "description": "Boot marker classification (Z-870, op. 2026-10-28): first start, normal start or an NVS erased under existing files, and the low NVS free-entry check. Pure logic, no hardware, no shared state (any task).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

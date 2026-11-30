@@ -1,0 +1,9 @@
+{
+  "name": "core_fs_probe",
+  "version": "0.1.0",
+  "description": "Existence and size of a stored file from stat() without a descriptor (Z-881): errno classification Missing vs Unreadable, fd exhaustion check, presence rule of the CLU file decisions, one delayed load retry after a read error, bounded read attempts of a stored file. Pure logic; ReadRetry and ReadAttempts are owned by one task (the CLU (Lua) task), the functions are stateless (any task).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

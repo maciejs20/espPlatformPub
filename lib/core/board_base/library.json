@@ -1,0 +1,9 @@
+{
+  "name": "board_base",
+  "version": "0.1.0",
+  "description": "Board facts every product shares: pin table entry, chip, PSRAM type, network interface, variant prefix, the lookups templated over the product's board spec and the concepts a product's spec must meet. Only types and constexpr functions, usable from any task. No hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

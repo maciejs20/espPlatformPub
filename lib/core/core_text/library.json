@@ -1,0 +1,9 @@
+{
+  "name": "core_text",
+  "version": "0.2.0",
+  "description": "Text helpers on fixed buffers: bounded copy into char fields, UTF-8 validation, decoding and cuts (also in UTF-16 units), ASCII and JavaScript blank trimming, digit and hex tests, base64 (RFC 4648). No hardware, no state; thread-safe for unshared buffers.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

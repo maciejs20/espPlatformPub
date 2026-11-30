@@ -1,0 +1,9 @@
+{
+  "name": "wifi_scan_list",
+  "version": "0.1.0",
+  "description": "Wi-Fi network list from a scan result: one entry per SSID, strongest reading kept. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

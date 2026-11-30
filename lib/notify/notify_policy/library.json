@@ -1,0 +1,10 @@
+{
+  "name": "notify_policy",
+  "version": "0.1.0",
+  "description": "Fault notifier policy (sms-alerts.md): catalogue entry type, product config, local time of a POSIX zone rule, message text, settings values and the pure policy step. Pure functions on values: not thread-safe objects, the caller owns its copies.",
+  "dependencies": [ { "name": "core_text" }, { "name": "time_zones" } ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "core_rtc_pcf85063",
+  "version": "0.1.0",
+  "description": "PCF85063 time registers (BCD) <-> UTC epoch and the start check of the chip, linked only on a board with this RTC chip. Pure logic, no hardware.",
+  "dependencies": [
+    { "name": "core_rtc_time" }
+  ],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

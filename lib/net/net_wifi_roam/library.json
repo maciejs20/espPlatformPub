@@ -1,0 +1,9 @@
+{
+  "name": "net_wifi_roam",
+  "version": "0.1.0",
+  "description": "Wi-Fi station reconnect by scan and roaming decisions, pure logic: candidate choice, failure reasons, backoff, the reconnect state machine and the weak-signal hold timer with its rate limit. Reconnector, Roamer, BestPick: one owner each, the net task; not thread-safe. Tests: test_net_wifi_roam.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

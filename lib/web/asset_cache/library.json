@@ -1,0 +1,9 @@
+{
+  "name": "asset_cache",
+  "version": "0.1.0",
+  "description": "Cache-Control value of the embedded page files. Pure logic, no state, safe from any thread.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

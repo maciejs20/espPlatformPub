@@ -1,0 +1,9 @@
+{
+  "name": "web_http_status",
+  "version": "0.1.0",
+  "description": "HTTP status lines of every status the web server sends (since 0.32.0); pure, callable from any task. Tests: test_web_http_status; scripts/build/check_status_codes.py reads its table.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

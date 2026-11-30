@@ -1,0 +1,9 @@
+{
+  "name": "mem_health",
+  "version": "0.1.0",
+  "description": "Internal memory and task stack health decisions (LITE stage 4c): heap and stack thresholds of the board spec, low/recovered edges for the state-change log. Pure logic, no hardware.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

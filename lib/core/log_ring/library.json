@@ -1,0 +1,9 @@
+{
+  "name": "log_ring",
+  "version": "0.1.0",
+  "description": "Ring buffer of log entries with fixed slots. Pure logic, not thread-safe (the caller locks).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

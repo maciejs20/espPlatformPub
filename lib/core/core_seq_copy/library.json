@@ -1,0 +1,9 @@
+{
+  "name": "core_seq_copy",
+  "version": "0.1.0",
+  "description": "Sequence-counter copy of a trivially copyable object (seqlock): writers serialised by the caller's own lock mark the object busy while they change it; a reader without that lock takes a consistent copy or fails after a bounded number of tries. Header only, no hardware; the counter must live in internal RAM (plain loads and stores only, no compare-and-swap).",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

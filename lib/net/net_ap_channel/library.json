@@ -1,0 +1,9 @@
+{
+  "name": "net_ap_channel",
+  "version": "0.1.0",
+  "description": "Channel choice of the configuration AP from a short scan, pure logic: interference score of channels 1, 6 and 11, pick with ties, deadline and log lines. Survey has one owner, the net task; not thread-safe. Tests: test_net_ap_channel.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}
