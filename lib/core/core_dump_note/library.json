@@ -1,0 +1,9 @@
+{
+  "name": "core_dump_note",
+  "version": "0.1.0",
+  "description": "App ELF SHA-256 from the ESP_CORE_DUMP_INFO note of a stored ELF core dump, through a read callback. No hardware, no state: safe from any task.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

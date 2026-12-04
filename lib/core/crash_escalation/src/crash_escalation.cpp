@@ -135,6 +135,115 @@ bool dump_is_new(bool present, std::uint32_t crc, std::uint32_t last_crc)
   return present && crc != last_crc;
 }
 
+namespace
+{
+// True when the hex prefixes `a` and `b` (both non-empty) agree over their common length.
+bool same_sha(const char *a, const char *b)
+{
+  std::size_t i = 0;
+  for (; a[i] != '\0' && b[i] != '\0'; ++i)
+  {
+    if (a[i] != b[i])
+    {
+      return false;
+    }
+  }
+  return i > 0;
+}
+} // namespace
+
+// Count in range, used entries 1..kShaLen characters, unused ones empty.
+bool seen_images_valid(const SeenImages &list)
+{
+  if (list.count > kSeenImages)
+  {
+    return false;
+  }
+  for (std::size_t i = 0; i < kSeenImages; ++i)
+  {
+    const std::size_t len = strnlen(list.sha[i], kShaLen + 1);
+    const bool used = i < list.count;
+    if (len > kShaLen || (used && len == 0) || (!used && len != 0))
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Moves or inserts `sha` at the front; true when the list changed.
+bool seen_images_add(SeenImages &list, const char *sha)
+{
+  if (sha == nullptr || sha[0] == '\0')
+  {
+    return false;
+  }
+  char cut[kShaLen + 1] = {};
+  std::strncpy(cut, sha, kShaLen);
+  if (list.count > 0 && std::strcmp(list.sha[0], cut) == 0)
+  {
+    return false;
+  }
+  std::size_t last = list.count < kSeenImages ? list.count : kSeenImages - 1;
+  for (std::size_t i = 1; i < list.count; ++i)
+  {
+    if (std::strcmp(list.sha[i], cut) == 0)
+    {
+      last = i;
+      break;
+    }
+  }
+  if (last == list.count)
+  {
+    list.count = static_cast<std::uint8_t>(list.count + 1);
+  }
+  for (std::size_t i = last; i > 0; --i)
+  {
+    std::memcpy(list.sha[i], list.sha[i - 1], kShaLen + 1);
+  }
+  std::memcpy(list.sha[0], cut, kShaLen + 1);
+  return true;
+}
+
+// Foreign = known dump SHA, readable list, and no match with the running image or a seen one.
+bool dump_is_foreign(const char *dump_sha, const char *own_sha, const SeenImages *seen)
+{
+  if (dump_sha == nullptr || dump_sha[0] == '\0' || seen == nullptr)
+  {
+    return false;
+  }
+  if (own_sha != nullptr && same_sha(dump_sha, own_sha))
+  {
+    return false;
+  }
+  for (std::size_t i = 0; i < seen->count && i < kSeenImages; ++i)
+  {
+    if (same_sha(dump_sha, seen->sha[i]))
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
+// True when `sha` is non-empty and holds only hex digits.
+bool sha_usable(const char *sha)
+{
+  if (sha == nullptr || sha[0] == '\0')
+  {
+    return false;
+  }
+  for (const char *c = sha; *c != '\0'; ++c)
+  {
+    const bool hex = (*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'f') || (*c >= 'A' && *c <= 'F');
+    if (!hex)
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
 // The watchdog name after a task watchdog reset, the dump task after another crash with a new dump; "" otherwise.
 const char *pick_culprit(bool task_watchdog, const char *wdt_name, bool dump_new, const char *dump_task)
 {

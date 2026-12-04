@@ -4,6 +4,7 @@
 # Run: python3 scripts/build/test_env_literals.py
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -181,6 +182,84 @@ class PathAndIdTest(unittest.TestCase):
 
     def test_internal_ids_not_in_findings(self):
         self.assertEqual(env_literals.findings("Z-747"), [])
+
+class ProductExceptionTest(unittest.TestCase):
+    """One requirement per test: the product's exceptions of the environment rule (ENV_LITERAL_ALLOWED, 0.57.0)."""
+
+    def setUp(self):
+        """Fresh product tree with a secrets include and a broker address in its own files and a shared-tree copy."""
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        self.addr = ip(10, 1, 2, 3)
+        self.files = {"src/app/defaults.h": '#include "app/secrets.h"\n',
+                      "src/app/secrets.h": 'const char *kHost = "%s";\n' % self.addr}
+        for rel, text in self.files.items():
+            path = os.path.join(self.root, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        self.table = {"src/app/defaults.h:app/secrets.h": "broker defaults of a private build",
+                      "src/app/secrets.h:" + self.addr: "broker address of a private build"}
+
+    def tearDown(self):
+        """Removes the temp tree."""
+        self.tmp.cleanup()
+
+    def test_allowed_entries_pass(self):
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table), [])
+
+    def test_unlisted_finding_fails(self):
+        del self.table["src/app/secrets.h:" + self.addr]
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table),
+                         ["src/app/secrets.h:1: private address of the operator's environment (op. 2026-11-02): "
+                          + self.addr])
+
+    def test_without_table_both_fail(self):
+        self.assertEqual(len(check_targets.check_env_literals(self.root)), 2)
+
+    def test_stale_entry_fails(self):
+        self.table["src/app/defaults.h:nas.lan"] = "host no longer named"
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table),
+                         ["ENV_LITERAL_ALLOWED: allowed entry src/app/defaults.h:nas.lan has no matching finding any "
+                          "more (remove it)"])
+
+    def test_missing_file_entry_is_stale(self):
+        self.table["src/app/gone.h:nas.lan"] = "file removed"
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table),
+                         ["ENV_LITERAL_ALLOWED: allowed entry src/app/gone.h:nas.lan has no matching finding any "
+                          "more (remove it)"])
+
+    def test_absent_gitignored_file_not_stale(self):
+        """A fresh clone has no gitignored secrets.h: its entry is not stale there."""
+        subprocess.run(["git", "init", "-q", self.root], check=True, timeout=30)
+        with open(os.path.join(self.root, ".gitignore"), "w", encoding="utf-8") as f:
+            f.write("src/app/secrets.h\n")
+        os.remove(os.path.join(self.root, "src/app/secrets.h"))
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table), [])
+
+    def test_missing_why_fails(self):
+        self.table["src/app/secrets.h:" + self.addr] = ""
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table),
+                         ["ENV_LITERAL_ALLOWED: entry src/app/secrets.h:%s has no why text" % self.addr])
+
+    def test_shared_tree_entry_refused(self):
+        self.table["platform/lib/x.h:nas.lan"] = "belongs to the shared tree"
+        self.assertEqual(check_targets.check_env_literals(self.root, self.table),
+                         ["ENV_LITERAL_ALLOWED: entry platform/lib/x.h:nas.lan names a file of the shared tree; the "
+                          "product lists only its own files"])
+
+    def test_malformed_key_and_type_refused(self):
+        self.assertEqual(check_targets.product_env_allowed_errors({"nas.lan": "x"}),
+                         ["ENV_LITERAL_ALLOWED: entry nas.lan is not \"path:literal\""])
+        self.assertEqual(check_targets.product_env_allowed_errors(["a:b"]),
+                         ["ENV_LITERAL_ALLOWED: a dict \"path:literal\" -> why is expected"])
+
+    def test_product_entry_never_matches_shared_file(self):
+        """A product entry "lib/x.h:..." does not exempt platform/lib/x.h of the shared tree."""
+        product = frozenset(["lib/x.h:nas.lan"])
+        self.assertEqual(len(check_targets.env_literal_line_errors("platform/lib/x.h", "nas.lan", frozenset(),
+                                                                   product)), 1)
+        self.assertEqual(check_targets.env_literal_line_errors("lib/x.h", "nas.lan", frozenset(), product), [])
 
 
 if __name__ == "__main__":

@@ -981,6 +981,15 @@ main::after { content: ""; flex: 1 0 0; }
 }
 #shell-bar .nav-link:active { background: var(--signal-wash); }
 #shell-nav { display: none; }
+/* First-run setup (0.60.0, setAccess({setup: true})): only the setup card; no navigation, bottom bar or access
+   text and button until the admin password is set (web-auth rule). */
+:root[data-shell-setup] #shell-nav,
+:root[data-shell-setup] #shell-bar,
+:root[data-shell-setup] #access-state,
+:root[data-shell-setup] #access-btn { display: none; }
+/* With the side navigation and the bottom bar hidden, main drops their room: no left margin from 960 px, no bar
+   padding below it, so the setup card stays centred. */
+:root[data-shell-setup] main { margin-left: 0; padding-bottom: calc(var(--safe-b) + var(--s5)); }
 
 @media (min-width: 960px) {
   #shell-bar { display: none; }

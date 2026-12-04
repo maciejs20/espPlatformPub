@@ -123,6 +123,8 @@ void expect_task(Task task);
 
 // --- zrzut pamięci ---
 bool coredump_info(size_t &flash_addr, size_t &size);
+// A core dump is present and its app SHA differs from the running image's (another image wrote it).  Any task.
+bool coredump_foreign();
 bool coredump_erase();
 
 // --- diagnostyka do /api/status i /health ---

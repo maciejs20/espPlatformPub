@@ -262,6 +262,26 @@ const tests = {
     assert.strictEqual(p.section.querySelector('#notify-check-result').textContent,
       'Sprawdzenie nie powiodło się: HTTP 401');
   },
+  // The format select switches between the prefix field (generic) and the read-only fixed topic (zteBridge); the
+  // hidden prefix keeps its value in the saved body.
+  async format_switch_fixed_topic() {
+    const p = page(fx.statusA);
+    await p.view.show();
+    const prefix = p.section.querySelector('#notify-prefix');
+    const fixed = p.section.querySelector('#notify-fixedTopic');
+    const select = p.section.querySelector('#notify-mqttFormat');
+    select.value = 'zte';
+    fire(select, 'change');
+    assert.ok(prefix.closest('.field').hidden);
+    assert.ok(!prefix.hasAttribute('required'));
+    assert.ok(!fixed.closest('.field').hidden);
+    assert.strictEqual(fixed.value, '/internet/mc889/sms/send');
+    select.value = 'generic';
+    fire(select, 'change');
+    assert.ok(!prefix.closest('.field').hidden);
+    assert.ok(prefix.hasAttribute('required'));
+    assert.ok(fixed.closest('.field').hidden);
+  },
   // Window add and remove on a 4-window product keep the list within 1..4 and mark the form edited.
   async window_add_remove() {
     const p = page(fx.statusB);

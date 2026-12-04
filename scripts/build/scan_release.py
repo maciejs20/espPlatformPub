@@ -28,6 +28,12 @@
 # Allowed words (since 0.53.0): --allow-word <word> (repeatable) drops the deny-list values equal to the word
 # (case-insensitive), the same option and meaning as make_public.py: a value the product names publicly, e.g. a protocol
 # name in its page text.  The build machine tokens and the patterns stay checked.
+# Pattern exceptions (since 0.57.0): the optional RELEASE_PATTERN_ALLOWED of the product's project_config.py, a dict
+# "<kind>:<value>" -> why, exempts the pattern findings of that kind and exact value (kind one of PATTERN_EXEMPT_KINDS:
+# "private address", "home host", "secrets include"), e.g. a broker address a private build compiles in.  An entry
+# without a why text or with another kind is a usage error (exit 2); an entry that exempts no finding in any file of
+# the run is a finding ("stale exception").  Absolute paths, NAS metadata, deny-list values, the build machine tokens
+# and the --public checks are never exempted, and with --public the table is not used at all.
 #
 # Usage:
 #   python3 platform/scripts/build/scan_release.py [<options>] <version dir> [<version dir> ...]
@@ -39,7 +45,8 @@
 #   (repeatable) drops the deny-list values equal to <word> (above)
 #   python3 platform/scripts/build/scan_release.py --parse <log>     re-summarises an earlier log
 # Log: /tmp/<product dir name>-scan-release.log (every finding; the console shows the same lines and the totals).
-# Exit codes: 0 no finding, 1 findings, 2 usage error, missing directory or missing deny-list.
+# Exit codes: 0 no finding, 1 findings, 2 usage error, missing directory, missing deny-list or a malformed pattern
+# exception.
 # Does not check: UTF-16 strings, compressed content other than gzip, encrypted content, values that are neither
 # patterns nor listed.
 
@@ -65,6 +72,10 @@ DENYLIST_ENV = "ESP_RELEASE_DENYLIST"
 DEFAULT_DENYLIST_FILE = "esp-release-denylist.txt"
 # Optional committed file of the product with its allowed literals (see the header).
 ALLOW_FILE = "release_scan_allow.txt"
+# Name of the product's optional pattern exception table in project_config.py (see the header).
+PATTERN_ALLOWED = "RELEASE_PATTERN_ALLOWED"
+# Finding kinds of env_literals.findings() a product may exempt in that table.
+PATTERN_EXEMPT_KINDS = ("private address", "home host", "secrets include")
 # Registration markers a public image must not hold (startup-portal switch off, docs/contract.md section 21): the
 # registration path (kRegisterPath, lib/net/net_portal_reg/src/portal_reg.h) and the DNS-SD service of the portal
 # (kMdnsService, lib/net/net_portal_reg/src/portal_mdns.h; the Node agent uses the same two).
@@ -157,15 +168,29 @@ def mask(value):
     return value[:2] + "***"
 
 
-def string_findings(strings, listed, tokens, allowed=()):
-    """(offset, kind, value) of every finding in `strings` ((offset, text) pairs): the generic patterns, each value of
-    `listed` as a case-insensitive substring ("listed value") unless it lies inside an allowed literal the string ends
-    with (`allowed`, allowed_span()), and each regex of `tokens` (name, regex) as a whole token ("build machine" kind
-    <name>); sorted by offset."""
+def pattern_findings(text, exempt=None):
+    """(offset, kind, value) of the generic patterns of `text`, without those whose "<kind>:<value>" is a key of the
+    pattern exception table of `exempt` ((table, used set) or None); every key that exempted one goes into the used
+    set."""
+    found = []
+    for offset, kind, value in env_literals.findings(text):
+        key = "%s:%s" % (kind, value)
+        if exempt is not None and key in exempt[0]:
+            exempt[1].add(key)
+        else:
+            found.append((offset, kind, value))
+    return found
+
+
+def string_findings(strings, listed, tokens, allowed=(), exempt=None):
+    """(offset, kind, value) of every finding in `strings` ((offset, text) pairs): the generic patterns (without the
+    product's pattern exceptions `exempt`, pattern_findings()), each value of `listed` as a case-insensitive substring
+    ("listed value") unless it lies inside an allowed literal the string ends with (`allowed`, allowed_span()), and
+    each regex of `tokens` (name, regex) as a whole token ("build machine" kind <name>); sorted by offset."""
     found = []
     lowered = [(v, v.lower()) for v in listed]
     for base, text in strings:
-        found += [(base + o, kind, v) for o, kind, v in env_literals.findings(text)]
+        found += [(base + o, kind, v) for o, kind, v in pattern_findings(text, exempt)]
         low = text.lower()
         free_end = allowed_span(text, allowed)
         for value, needle in lowered:
@@ -203,31 +228,34 @@ def finding_line(path, finding):
 
 
 def scan_file(path, rules, public=None):
-    """Finding lines of the file `path` and of its gzip members under `rules` (listed, tokens, allowed);
-    `public`: None for no public checks, else whether the internal ID check applies (public_findings())."""
-    listed, tokens, allowed = rules
+    """Finding lines of the file `path` and of its gzip members under `rules` (listed, tokens, allowed, exempt: the
+    pattern exceptions as (table, used set) or None); `public`: None for no public checks, else whether the internal
+    ID check applies (public_findings())."""
+    listed, tokens, allowed, exempt = rules
     with open(path, "rb") as f:
         data = f.read()
     strings = printable_strings(data)
-    found = string_findings(strings, listed, tokens, allowed)
+    found = string_findings(strings, listed, tokens, allowed, exempt)
     if public is not None:
         found = sorted(found + public_findings(strings, public))
     lines = [finding_line(path, x) for x in found]
     for offset, content in gzip_members(data):
         where = "%s[gzip at 0x%x]" % (path, offset)
-        lines += [finding_line(where, x) for x in string_findings(printable_strings(content), listed, tokens, allowed)]
+        lines += [finding_line(where, x)
+                  for x in string_findings(printable_strings(content), listed, tokens, allowed, exempt)]
     return lines
 
 
-def scan_set(set_dir, listed, tokens, elf=False, allowed=(), public=False):
+def scan_set(set_dir, listed, tokens, elf=False, allowed=(), public=False, exempt=None):
     """Finding lines of the release set `set_dir` (files of SCANNED_FILES that exist, plus ELF_FILE when `elf`);
-    `allowed`: the product's allowed literals; `public`: the public checks on PUBLIC_ID_FILE."""
+    `allowed`: the product's allowed literals; `public`: the public checks on PUBLIC_ID_FILE; `exempt`: the pattern
+    exceptions as (table, used set) or None."""
     lines = []
     for name in SCANNED_FILES + ((ELF_FILE,) if elf else ()):
         path = os.path.join(set_dir, name)
         if os.path.isfile(path):
             checks = True if public and name == PUBLIC_ID_FILE else None
-            lines += scan_file(path, (listed, tokens, allowed), checks)
+            lines += scan_file(path, (listed, tokens, allowed, exempt), checks)
     return lines
 
 
@@ -241,11 +269,12 @@ def tree_files(root):
     return sorted(found)
 
 
-def scan_tree(root, listed, tokens, allowed=(), public=False):
-    """Finding lines of every regular file below `root`; `public` adds the markers (no internal ID check)."""
+def scan_tree(root, listed, tokens, allowed=(), public=False, exempt=None):
+    """Finding lines of every regular file below `root`; `public` adds the markers (no internal ID check); `exempt`:
+    the pattern exceptions as (table, used set) or None."""
     lines = []
     for path in tree_files(root):
-        lines += scan_file(path, (listed, tokens, allowed), False if public else None)
+        lines += scan_file(path, (listed, tokens, allowed, exempt), False if public else None)
     return lines
 
 
@@ -314,6 +343,32 @@ def load_allow(project_dir):
         return read_allow(f.read())
 
 
+def pattern_allowed_errors(table):
+    """Errors of the product's pattern exception table `table` (dict "<kind>:<value>" -> why): not a dict, a kind
+    outside PATTERN_EXEMPT_KINDS, an empty value, an empty or missing why text."""
+    if not isinstance(table, dict):
+        return ["%s: a dict \"<kind>:<value>\" -> why is expected" % PATTERN_ALLOWED]
+    errors = []
+    for key in sorted(table, key=str):
+        kind, sep, value = str(key).partition(":")
+        if not sep or kind not in PATTERN_EXEMPT_KINDS or not value:
+            errors.append("%s: entry %s is not \"<kind>:<value>\" with a kind of %s"
+                          % (PATTERN_ALLOWED, key, ", ".join(PATTERN_EXEMPT_KINDS)))
+        why = table[key]
+        if not isinstance(why, str) or not why.strip():
+            errors.append("%s: entry %s has no why text" % (PATTERN_ALLOWED, key))
+    return errors
+
+
+def stale_lines(exempt):
+    """Finding lines of the pattern exceptions of `exempt` ((table, used set) or None) that exempted nothing."""
+    if exempt is None:
+        return []
+    return ["FAIL %s: stale exception %s '%s' (no finding in the scanned files)"
+            % (PATTERN_ALLOWED, key.partition(":")[0], mask(key.partition(":")[2]))
+            for key in sorted(set(exempt[0]) - exempt[1])]
+
+
 def set_dirs(args):
     """Release set directories named by the arguments; None on a usage error or a missing directory (printed)."""
     if args[:1] == ["--tree"]:
@@ -355,19 +410,32 @@ def parse_options(argv, environ):
 
 
 def scan_all(sets, opts, rules):
-    """(finding lines plus the SCANNED totals line) of the set directories or the ["--tree", dir] of `sets`."""
-    listed, tokens, allowed = rules
+    """(finding lines plus the SCANNED totals line) of the set directories or the ["--tree", dir] of `sets` under
+    `rules` (listed, tokens, allowed, pattern exception table); the table is left out with --public, and its entries
+    that exempted nothing are findings."""
+    listed, tokens, allowed, table = rules
+    exempt = None if opts["public"] or not table else (table, set())
     if sets[:1] == ["--tree"]:
-        lines = scan_tree(sets[1], listed, tokens, allowed, opts["public"])
+        lines = scan_tree(sets[1], listed, tokens, allowed, opts["public"], exempt)
+        lines += stale_lines(exempt)
         return lines + ["SCANNED " + summary(lines, len(tree_files(sets[1])), "file(s)")]
     lines = []
     for set_dir in sets:
-        lines += scan_set(set_dir, listed, tokens, opts["elf"], allowed, opts["public"])
+        lines += scan_set(set_dir, listed, tokens, opts["elf"], allowed, opts["public"], exempt)
+    lines += stale_lines(exempt)
     return lines + ["SCANNED " + summary(lines, len(sets))]
 
 
-def main(argv, environ=None, project_dir=None):
-    """Runs the scanner with the arguments `argv`; returns the exit code."""
+def product_pattern_allowed():
+    """The product's pattern exception table (project_config.RELEASE_PATTERN_ALLOWED, {} when not set)."""
+    import project_paths  # noqa: E402,F401 (puts the product's scripts/build on sys.path)
+    import project_config  # noqa: E402
+    return getattr(project_config, PATTERN_ALLOWED, {})
+
+
+def main(argv, environ=None, project_dir=None, pattern_allowed=None):
+    """Runs the scanner with the arguments `argv`; `project_dir` and `pattern_allowed` (the pattern exception table)
+    default to the product of the command line run; returns the exit code."""
     environ = os.environ if environ is None else environ
     if argv[:1] == ["--parse"]:
         if len(argv) != 2 or not os.path.isfile(argv[1]):
@@ -386,10 +454,16 @@ def main(argv, environ=None, project_dir=None):
     if project_dir is None:
         import project_paths  # noqa: E402 (only the command line run needs the product)
         project_dir = project_paths.PROJECT_DIR
+        pattern_allowed = product_pattern_allowed() if pattern_allowed is None else pattern_allowed
+    pattern_allowed = {} if pattern_allowed is None else pattern_allowed
+    table_errors = pattern_allowed_errors(pattern_allowed)
+    if table_errors:
+        print("\n".join(table_errors))
+        return 2
     listed = load_listed(project_dir, deny or default_denylist(project_dir), opts["allow_words"])
     if listed is None:
         return 2
-    lines = scan_all(sets, opts, (listed, machine_tokens(), load_allow(project_dir)))
+    lines = scan_all(sets, opts, (listed, machine_tokens(), load_allow(project_dir), pattern_allowed))
     log = "/tmp/%s-scan-release.log" % os.path.basename(os.path.abspath(project_dir))
     with open(log, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

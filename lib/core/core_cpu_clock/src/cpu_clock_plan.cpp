@@ -40,6 +40,22 @@ bool mode_from_mhz(const uint16_t mhz, Mode &out)
   }
 }
 
+// See header.
+bool light_sleep_allowed(const bool on, const bool board_has_ethernet)
+{
+  return !on || !board_has_ethernet;
+}
+
+// See header.
+PmRange range_in_effect(const bool mode_set, const Mode mode, const uint16_t start_mhz)
+{
+  if (mode_set)
+  {
+    return pm_range(mode);
+  }
+  return PmRange{start_mhz, start_mhz};
+}
+
 // Log text of a mode; "?" outside the enum.
 const char *mode_name(const Mode mode)
 {

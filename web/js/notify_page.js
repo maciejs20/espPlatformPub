@@ -236,6 +236,20 @@ var notifyPage = (() => {
       if (recipient) recipient.innerHTML = notifyView.recipientLine(st.data, channel);
     }
 
+    // The format select changed: a format with a fixed topic hides the prefix field (kept, still sent, not required)
+    // and shows its topic; the generic format the reverse.
+    function showFormat(format) {
+      const topic = notifyView.fixedTopic(st.data, format);
+      const prefix = $('#notify-prefix', section);
+      const fixed = $('#notify-fixedTopic', section);
+      if (!prefix || !fixed) return;
+      prefix.closest('.field').hidden = Boolean(topic);
+      if (topic) prefix.removeAttribute('required');
+      else prefix.setAttribute('required', '');
+      fixed.value = topic;
+      fixed.closest('.field').hidden = !topic;
+    }
+
     // Adds (index -1) or removes a window field of one severity's list and marks the form edited.
     function editWindows(list, index) {
       const values = $$('input', list).map(el => el.value);
@@ -346,9 +360,11 @@ var notifyPage = (() => {
       setDirty(true);
     }
 
-    // A changed select or switch: the channel select redraws the channel part; any change marks the form.
+    // A changed select or switch: the channel select redraws the channel part, the format select switches the
+    // prefix and the fixed topic; any change marks the form.
     function onChange(e) {
       if (e.target.id === 'notify-channel') showChannel(e.target.value);
+      if (e.target.id === 'notify-mqttFormat') showFormat(e.target.value);
       onInput(e);
     }
 

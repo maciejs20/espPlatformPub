@@ -12,3 +12,30 @@ CONFIG_PM_ENABLE=y
 # No routing between interfaces: a client of the open configuration AP must not reach the LAN (Z-960); NAT
 # (CONFIG_LWIP_IPV4_NAPT) depends on it and goes with it.
 CONFIG_LWIP_IP_FORWARD=n
+# Package .7 (op. 2026-12-01): idle task stack at the ESP-IDF default 1536 B instead of the base 1024 B. A device
+# with the end-of-stack watchpoint stopped in IDLE0 (DebugException) during a long display repair; measured idle
+# headroom 156 B (IDLE0) and 164 B (IDLE1): the task switch runs on the idle stack on top of the idle hooks (task
+# watchdog, esp_pm_impl_waiti with power management and its profiling on). Costs 512 B internal RAM per core.
+CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1536
+# Package .8 (op. 2026-12-04): 802.11r Fast BSS Transition in the station supplicant (esp_wifi/Kconfig:724; its old
+# name CONFIG_WPA_11R_SUPPORT follows it in sdkconfig only, a rename alias without a sdkconfig.h define). Inert until a
+# station config sets ft_enabled: the platform sets it only when the product turns fast transition on
+# (net::set_fast_transition). 802.11k/v stay off: a BTM request would clear a pinned BSSID.
+CONFIG_ESP_WIFI_11R_SUPPORT=y
+# Package .8 (op. 2026-12-04): FreeRTOS tickless idle, the condition for automatic light sleep. Inert while
+# esp_pm_configure gets light_sleep_enable=false, the platform default; cpu_clock::set_light_sleep turns it on.
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
+# Package .9 (op. 2026-12-04, Z-1014): Wi-Fi and lwIP dynamic allocations try PSRAM first. On the plain ESP32 board the
+# internal heap has about 103 KB free and about 56 KB of it is small allocations, much of them lwIP. The esp32s3
+# libraries already have this option from the base package.
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# Package .10 (op. 2026-12-04, Z-1014): task stacks in PSRAM on esp32. xTaskCreatePinnedToCoreWithCaps refuses a
+# PSRAM stack without it (the esp32s3 libraries have it from the base package); the flash calls of such a task go
+# through the platform's flash I/O task (src/core/flash_io), because every flash operation disables the cache here.
+CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
+# Package .10 (op. 2026-12-04, Z-1014): the core dump writer runs on its own 1792 B internal stack (base 0: on the
+# crashed task's stack). A crash on a PSRAM stack still writes its core dump: the writer disables the cache to write
+# flash, and on the crashed PSRAM stack that asserts.
+CONFIG_ESP_COREDUMP_STACK_SIZE=1792
+# Package .10 (op. 2026-12-04): time per CPU clock and power mode for the CPU load page, as on esp32s3 since .4.
+CONFIG_PM_PROFILING=y

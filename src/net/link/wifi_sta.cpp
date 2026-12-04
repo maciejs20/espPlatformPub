@@ -9,15 +9,54 @@
 #include "net/product_net.h"
 
 #include <WiFi.h>
+#include <esp_wifi.h>
+#include <sdkconfig.h>
 
 #include <cstring>
 
 #include "app/app_config.h"
 #include "core/config_store.h"
 #include "core/log.h"
+#include "net_wifi_roam.h"
 
 namespace net::internal
 {
+
+namespace
+{
+
+// 802.11r in the SDK package (CONFIG_ESP_WIFI_11R_SUPPORT, esp32-3.3.8-h-panel.8 and later).
+#if CONFIG_ESP_WIFI_11R_SUPPORT
+constexpr bool kSdkHas11r = true;
+#else
+constexpr bool kSdkHas11r = false;
+#endif
+
+// Connect with 802.11r fast transition (since 0.62.0): adds ft_enabled to the configuration WiFi.begin() just stored
+// and starts the connect.  The supplicant authenticates by FT only towards an access point of the mobility domain of
+// the last connection (rsn_supp/wpa.c), otherwise as before; the station's own disconnect (reason 8) keeps the FT
+// keys (esp_wpa_main.c, wpa_sta_disconnected_cb).  A failure is logged; the attempt timeout of the reconnect then
+// handles it like any failed attempt.  Net task.
+void sta_connect_ft()
+{
+  wifi_config_t conf{};
+  esp_err_t err = esp_wifi_get_config(WIFI_IF_STA, &conf);
+  if (err == ESP_OK)
+  {
+    conf.sta.ft_enabled = 1;
+    err = esp_wifi_set_config(WIFI_IF_STA, &conf);
+  }
+  if (err == ESP_OK)
+  {
+    err = esp_wifi_connect();
+  }
+  if (err != ESP_OK)
+  {
+    LOGW(kTag, "fast transition connect failed: %s", esp_err_to_name(err));
+  }
+}
+
+} // namespace
 
 // Starts a station connection to the configured network with the chosen IP mode, with `bssid` (nullable) and
 // `channel` (0 = any) only to that access point (a reconnect or roam choice of wifi_roam.cpp).  While connected,
@@ -38,7 +77,17 @@ void sta_begin(uint32_t now, const uint8_t *bssid, uint8_t channel)
   {
     roam_attempt(now);
   }
-  WiFi.begin(s_ctx.cfg.wifi_ssid, s_ctx.cfg.wifi_pass[0] != '\0' ? s_ctx.cfg.wifi_pass : nullptr, channel, bssid);
+  const bool has_pass = s_ctx.cfg.wifi_pass[0] != '\0';
+  const bool ft = wifi_roam::fast_transition_for_connect(
+    fast_transition_wanted(), wifi_roam::roaming_allowed(roaming_wanted(), cfg::kWifiReconnectByScan),
+    kSdkHas11r, has_pass);
+  // With fast transition Arduino only prepares the configuration (its own disconnect included); ft_enabled is added
+  // and the connect is ours (sta_connect_ft).  Without it the call is the one of every version before 0.62.0.
+  WiFi.begin(s_ctx.cfg.wifi_ssid, has_pass ? s_ctx.cfg.wifi_pass : nullptr, channel, bssid, !ft);
+  if (ft)
+  {
+    sta_connect_ft();
+  }
   // WiFi.begin() starts the DHCP client again unless Arduino itself set a static address; a binding of the port 24
   // shell must outlive the reconnect.
   volatile_reapply();

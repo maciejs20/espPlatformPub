@@ -244,6 +244,13 @@ void own_scan_step(uint32_t now, bool connected)
 // Connected: the reconnect is idle; the roam timer runs on the live RSSI.
 void connected_step(uint32_t now, bool blocked)
 {
+  // Run-time switch (net::set_roaming, since 0.62.0); the Roamer keeps cfg::kWifiRoamEnabled until it changes.
+  const bool roam_on = wifi_roam::roaming_allowed(roaming_wanted(), cfg::kWifiReconnectByScan);
+  if (roam_on != s_roamer.enabled())
+  {
+    s_roamer.set_enabled(roam_on);
+    LOGI(kTag, "roaming %s", roam_on ? "on" : "off");
+  }
   s_reconnect_sm.step(now, true, false, blocked);
   s_not_found_logged = false;
   const int rssi = WiFi.RSSI();

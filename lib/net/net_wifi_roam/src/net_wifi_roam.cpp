@@ -265,6 +265,35 @@ void Roamer::reset()
   weak_ = false;
 }
 
+// See header.
+void Roamer::set_enabled(bool on)
+{
+  p_.enabled = on;
+  if (!on)
+  {
+    weak_ = false;
+    linked_ = false;
+  }
+}
+
+// See header.
+bool Roamer::enabled() const
+{
+  return p_.enabled;
+}
+
+// See header.
+bool roaming_allowed(bool wanted, bool reconnect_by_scan)
+{
+  return wanted && reconnect_by_scan;
+}
+
+// See header.
+bool fast_transition_for_connect(bool ft_wanted, bool roaming_on, bool sdk_has_11r, bool has_password)
+{
+  return ft_wanted && roaming_on && sdk_has_11r && has_password;
+}
+
 // See header: a client that just arrived opens the window; inside it the reconnect waits.
 bool ApClientPause::blocks(uint32_t now, bool ap_client)
 {

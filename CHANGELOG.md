@@ -2,6 +2,230 @@
 
 Keep a Changelog + SemVer. The first header is the version of this tree; a product's image carries its own version.
 
+## [0.63.0] - 2026-12-04
+
+### Summary
+Task stacks in PSRAM on a plain ESP32 (op. 2026-12-04, Z-1014). On that chip every flash operation disables the cache
+and asserts on a PSRAM stack, so the five esp_partition functions through which LittleFS and NVS reach flash are
+wrapped at link time and, from a PSRAM stack, run by a new flash I/O task with an internal stack. SDK package
+`esp32-3.3.8-h-panel.10` = `.9` with PSRAM task stacks, a core dump stack and PM profiling in the esp32 libraries;
+esp32s3 unchanged. On an ESP32-S3 the wrappers pass every call on and no task starts. Checked: native tests, script
+checks, one esp32 product env built against the local package. Not run on hardware.
+
+### Added
+- Flash I/O task (`src/core/flash_io`, contract section 32): started by the product in `setup()` where the board
+  needs it (plain ESP32 with any PSRAM stack); a caller on a PSRAM stack waits for its result, at most the product's
+  timeout, then the device restarts. From an interrupt, a critical section or before the task runs such a call is
+  refused (logged once).
+- `board_model::flash_proxy(chip, psram_stacks)` and the route function `lib/core/core_flash_route` with native tests.
+- `check_targets.py`: every board env must link with the five `-Wl,--wrap=` flags of `[platform_common] build_flags`;
+  direct `esp_flash_*` and `spi_flash_*` calls only in the listed files (`FLASH_DIRECT_ALLOWED` of the product).
+
+### Changed
+- SDK package panel.10, esp32 libraries: `CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y`,
+  `CONFIG_ESP_COREDUMP_STACK_SIZE=1792` (a crash on a PSRAM stack keeps its core dump), `CONFIG_PM_PROFILING=y`.
+- A product must add `${platform_common.build_flags}`, `cfg::kTaskFlashIo`, `cfg::kFlashIoTimeoutMs`, the `FlashIo`
+  task, restart reason and stack row, the `flash_io::start()` call and `FLASH_DIRECT_ALLOWED` (contract section 32).
+
+### Documentation
+- `docs/contract.md` section 32 and the toolchain line; `docs/sdk-build.md` section 2e and the package table.
+
+## [0.62.2] - 2026-12-04
+
+### Summary
+SDK package `esp32-3.3.8-h-panel.9` = `.8` with `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y` in the esp32 libraries
+(op. 2026-12-04, Z-1014): Wi-Fi and lwIP allocations try PSRAM first on the plain ESP32. The esp32s3 libraries had
+the option already and are unchanged, so an esp32s3 product is not affected. Checked: native tests, script checks,
+one esp32 product env built against the local package. Not run on hardware; the internal RAM gained is not measured.
+
+### Changed
+- esp32: dynamic Wi-Fi and lwIP buffers go to PSRAM when it has room and fall back to internal RAM. On the plain
+  ESP32 board the internal heap has about 103 KB free and about 56 KB of it is small allocations, much of them lwIP.
+
+### Documentation
+- `docs/sdk-build.md` section 2d and the package table.
+
+## [0.62.1] - 2026-12-04
+
+### Summary
+The Ethernet PHY registers are no longer read every second: `net::phy_registers()` asks the net task for one read and
+waits for it. The periodic read collided with the esp_eth link check on the MDIO bus of the internal EMAC
+(`phy is busy`, then `read ANLPAR failed`, every 1.5 to 5 h on an ESP32 with a LAN8720, Z-1024). Checked: native
+tests, script checks, two product envs (esp32 with LAN8720, esp32s3) built. Not run on hardware.
+
+### Changed
+- `net::phy_registers()` reads the 32 registers on request and blocks its caller up to two net task periods plus
+  100 ms (contract section 7); before it returned the copy of the last periodic read at once.
+- A PHY register read refused because the MDIO bus is busy is repeated once after 2 ms; only a second refusal fails
+  the read.
+
+### Documentation
+- `docs/contract.md` section 7: `kPhyPeriodicRead` now means the product reads `phy_registers()`.
+
+## [0.62.0] - 2026-12-04
+
+### Summary
+SDK package `esp32-3.3.8-h-panel.8` = `.7` with 802.11r (`CONFIG_ESP_WIFI_11R_SUPPORT`) and FreeRTOS tickless idle
+(`CONFIG_FREERTOS_USE_TICKLESS_IDLE`) on esp32 and esp32s3 (operator 2026-12-04), and three run-time switches that use
+them: roaming on or off, 802.11r fast transition, automatic light sleep. A product that calls none of them behaves as
+on 0.61: roaming follows `kWifiRoamEnabled`, no fast transition, no light sleep. Checked: native tests, script tests,
+two product envs (esp32s3 Wi-Fi, esp32) built against the local package. Not run on hardware; a fast transition
+needs access points with 802.11r.
+
+### Added
+- `net::set_roaming(bool)`: roaming on or off while running, starting at `kWifiRoamEnabled`; refused without
+  `kWifiReconnectByScan` (contract section 17).
+- `net::set_fast_transition(bool)`, default off: the next connect sets `ft_enabled`, so a move to an access point
+  of the same mobility domain authenticates by 802.11r instead of a full handshake; other moves stay as before
+  (contract section 17).
+- `cpu_clock::set_light_sleep(bool)`, default off: automatic light sleep through ESP-IDF power management with the
+  station in modem sleep; refused on a board with an Ethernet interface (contract section 14).
+
+### Changed
+- SDK package pin `.7` → `.8` (`platformio_common.ini`, `custom_sdk_sha256`; `sdk/panel-sdkconfig.esp32`,
+  `sdk/panel-sdkconfig.esp32s3`); `build_sdk.sh` builds `.8`.
+
+### Documentation
+- `docs/contract.md` sections 1, 14 and 17; `docs/sdk-build.md` section 2c.
+
+## [0.61.3] - 2026-12-03
+
+### Fixed
+- A version set (`bin/<class>/<env>/<version>/`) or its ELF archive entry deleted by hand is written again by the
+  next build of the same commit; before, an up-to-date link skipped the copy and `build_all.sh` reported FAIL.
+
+## [0.61.2] - 2026-12-03
+
+### Changed
+- A core dump erase and every OTA chunk are counted as flash writes (`flash_writes`), so a product that checks a
+  timing gap against the last flash write (e.g. a late input sample) names them instead of „no flash write”.
+
+## [0.61.1] - 2026-12-02
+
+### Fixed
+- A core dump in an older format (fixed 20-byte header, e.g. a board's factory demo) is now recognised as foreign
+  also when ESP-IDF reads its summary without an error. The IDF summary assumes a 24-byte header, so it misreads
+  such a dump and returns an empty app SHA. The boot now reads the SHA from the dump's ELF note whenever the
+  summary's SHA is empty or not hexadecimal. A summary with a hex SHA is used as before.
+
+### Documentation
+- `docs/contract.md`, foreign core dump: the note fallback also covers an empty summary SHA.
+
+## [0.61.0] - 2026-12-02
+
+### Added
+- Build tiers: an env of a product's `board.ini` can set `custom_build_tier = 1|2|3` (no key = tier 1).
+  `build_all.sh --tier N` builds only the envs with tier <= N and prints one `SKIP <env> tier <t> > <N>` line per
+  skipped env. `build_all.sh --list` prints the selected envs and exits 0 without building. Without `--tier` every env
+  builds as before, so a product that sets no tier is unchanged. A tier value other than 1, 2, 3, or a `--tier` value
+  other than 1, 2, 3, ends with exit 2.
+
+### Documentation
+- `docs/contract.md` and `README.md`: the build tiers and their self-test `test/scripts/build_tiers/run.sh`.
+
+## [0.60.2] - 2026-12-02
+
+### Fixed
+- A core dump in an older format (format 0x0100, e.g. left by a board's factory demo) now counts as foreign: when
+  ESP-IDF cannot read the dump summary, the app SHA comes from the dump's ESP_CORE_DUMP_INFO ELF note. Before, such a
+  dump stayed "unknown, not foreign" after the product was installed. The note name size is accepted with or
+  without its padding (19 or 20), as older writers store it. The reason the summary failed is logged as a
+  warning.
+
+### Documentation
+- `docs/contract.md`, foreign core dump: the SHA fallback from the ELF note.
+
+## [0.60.1] - 2026-12-02
+
+### Fixed
+- Comments and the 0.60.0 changelog entry no longer name a product; `check_targets.py` in a product refused them
+  ("product name, 0 allowed").
+
+## [0.60.0] - 2026-12-02
+
+### Summary
+Two additive changes for the products (operator 2026-12-02): the page shell can show only the setup card during
+first-run setup, and the supervisor tells a core dump of another image from a crash of the running one. Products that
+do not use them work as before. Checked: native tests, page tests, script checks. Not run on hardware in this tree.
+
+### Added
+- Page shell: `setAccess()` takes an optional `setup` field. With `setup: true` the navigation, the bottom bar and the
+  header access text and button are hidden and the page drops their room, so the first-run screen shows only the
+  setup card.
+  Without the field the shell behaves as before.
+- `supervisor::coredump_foreign()`: true when the stored core dump was written by an image that never ran on this
+  device under this product, e.g. a factory demo dump left before a USB install or a dump of the other product.
+  A dump of the same product's previous version after an OTA update, or of a new image that crashed and was rolled
+  back, is not foreign. The device keeps the last 4 images it booted in NVS (`plat_img`), written only
+  when the running image changes. A foreign dump no longer names the crashed task. The start log names both SHA
+  values once.
+
+### Documentation
+- `docs/contract.md`: the `setup` field of `setAccess()` (section 12.3) and the foreign core dump next to the crash
+  retry.
+
+### Plan
+- Products adopt 0.60.0: they pass `setup` and ignore a foreign dump in their faults and status.
+
+## [0.59.0] - 2026-12-01
+
+### Summary
+The zteBridge order format of the notifier uses fixed topics (operator 2026-12-01): the order goes to
+`/internet/mc889/sms/send` and the answer is read from `/internet/mc889/sms/sent`, whatever the topic prefix setting
+says. Checked: native tests, page tests, script checks. Not run on hardware in this tree.
+
+### Changed
+- zteBridge order format: fixed order topic `/internet/mc889/sms/send` and answer topic `/internet/mc889/sms/sent`;
+  the prefix setting applies only to the generic format (`<prefix>/notify`, `<prefix>/notify/result`). Payload
+  `{to, text, ref}` and QoS 1 unchanged. Stored settings keep their format and prefix.
+- Notifier page: with the zteBridge format chosen the prefix field is hidden and the fixed topic shows read-only
+  („Stały temat wiadomości”); the option reads „zteBridge (/internet/mc889/sms/send)”. The generic format is unchanged.
+
+### Added
+- `notify::answer_message(topic)`: whether an incoming MQTT message is a notifier answer, so a product that sorts
+  incoming messages by topic hands zteBridge answers to the notifier (contract section 31).
+
+### Plan
+- Products adopt 0.59.0.
+
+## [0.58.0] - 2026-12-01
+
+### Summary
+SDK package `esp32-3.3.8-h-panel.7` = `.6` with the FreeRTOS idle task stack at 1536 B instead of 1024 B on esp32 and
+esp32s3 (operator 2026-12-01). An esp32s3 product image on `.6` stopped with `DebugException` in `IDLE0` during a long
+display repair: the end-of-stack watchpoint of the idle task fired. Measured idle headroom on that device: 156 B
+(`IDLE0`), 164 B (`IDLE1`); the task switch runs on the idle stack on top of the idle hooks (task watchdog,
+`esp_pm_impl_waiti` with power management and its profiling on). Package built with `build_sdk.sh` in 16 min
+(comparison report equal to `.6` apart from `CONFIG_FREERTOS_IDLE_TASK_STACKSIZE` on both chips; `sdkconfig.h` of both
+kept variants: 1536); published as release `sdk-esp32-3.3.8-h-panel.7` of the SDK repository, sha256 `e078c1b8...`
+checked after the download. Checked: native tests, script tests, `fixture-s3-n16r8` built against the package. Not run
+on hardware.
+
+### Changed
+- SDK package pin `.6` → `.7` (`platformio_common.ini`, `custom_sdk_sha256`): the idle task of each core gets 512 B
+  more stack, 1 KB more internal RAM on a dual-core chip (`sdk/panel-sdkconfig.esp32`, `sdk/panel-sdkconfig.esp32s3`).
+- `build_sdk.sh`: package `.7`.
+
+### Documentation
+- `docs/sdk-build.md` section 2b: the reason for the larger idle stack.
+
+### Plan
+- Products adopt 0.58.0 (SDK package `.7`).
+
+## [0.57.0] - 2026-12-01
+
+### Summary
+Checked by the script self-tests of this tree; no firmware code changed, not built for a device.
+
+### Added
+- Optional product exceptions of the rule against the operator's environment: a product may list, in its own build
+  configuration and with a reason per entry, the literals its own files and its images may keep (for example a broker
+  address a private build compiles in); entries that no longer match are errors, a public release scan ignores them,
+  and without the lists nothing changes (contract section 11).
+
+### Plan
+Products that compile in private defaults list them with their next pin.
+
 ## [0.56.1] - 2026-11-30
 
 ### Documentation

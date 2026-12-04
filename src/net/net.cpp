@@ -77,11 +77,12 @@ namespace
 // Ethernet events already logged (state changes only).  Net task only.
 net_uplink::EthLog s_eth_log;
 
-// The periodic read of the PHY registers in every snapshot (about once a second) only where the product has a reader
-// (kPhyPeriodicRead, net/product_state.h); the link change log reads the registers once per change.
-// The W5500 (eth_spi) has no clause-22 registers: neither read happens there (Z-858).
+// The PHY registers are read once per link change (the log) and on request of net::phy_registers(), the request path
+// only where the product has a reader (kPhyPeriodicRead, net/product_state.h).  No periodic read: it collided with
+// the esp_eth link check on the MDIO bus (Z-1024).  The W5500 (eth_spi) has no clause-22 registers: neither read
+// happens there (Z-858).
 constexpr bool kPhyReadable = net_phy::clause22_readable(board::kFeatures.ethernet, board::kFeatures.eth_spi);
-constexpr bool kPhyPoll = kPhyReadable && kPhyPeriodicRead;
+constexpr bool kPhyOnDemand = kPhyReadable && kPhyPeriodicRead;
 // The W5500: only its PHYCFGR is read, at link changes and on a `phyinfo` request, never periodically (Z-858).
 constexpr bool kW5500 = board::kFeatures.ethernet && board::kFeatures.eth_spi;
 static_assert(kPhyRegCount == net_phy::kRegCount, "PHY register count of net and net_phy differ");
@@ -786,8 +787,7 @@ Mode snapshot_mode(bool eth_uplink, bool eth_has_ip, bool sta_up, bool ap_active
   return net_uplink::net_mode(in);
 }
 
-// Reads the Ethernet PHY registers for `ipconfig phyinfo` and publishes them under s_mutex (Ethernet boards with the
-// port 24 shell, kPhyPoll); on a W5500 board the PHYCFGR asked by net::phy_cfg() (Z-858).  Net task.
+// On a W5500 board reads the PHYCFGR asked by net::phy_cfg() (Z-858).  Net task.
 void snapshot_phy()
 {
   if constexpr (kW5500)
@@ -797,19 +797,34 @@ void snapshot_phy()
       read_phycfgr();
     }
   }
-  if constexpr (kPhyPoll)
+}
+
+// Answers an open net::phy_registers() request (Z-1024): reads the 32 registers, publishes them and the result under
+// s_mutex, then marks the request number answered.  Only on boards with a reader (kPhyOnDemand).  Net task, every
+// pass.
+void serve_phy_request()
+{
+  if constexpr (kPhyOnDemand)
   {
+    const uint32_t asked = s_phy_req_asked.load();
+    if (net_phy::request_answered(s_phy_req_done.load(), asked))
+    {
+      return;
+    }
     uint16_t regs[kPhyRegCount];
     const bool ok = link::eth_read_phy(regs);
-    rtos::MutexLock lock(s_mutex, pdMS_TO_TICKS(50));
-    if (lock.locked())
     {
-      s_phy_ok = ok;
-      if (ok)
+      rtos::MutexLock lock(s_mutex, pdMS_TO_TICKS(50));
+      if (lock.locked())
       {
-        std::memcpy(s_phy_regs, regs, sizeof regs);
+        s_phy_ok = ok;
+        if (ok)
+        {
+          std::memcpy(s_phy_regs, regs, sizeof regs);
+        }
       }
     }
+    s_phy_req_done.store(asked);
   }
 }
 
@@ -956,6 +971,7 @@ void task(void *)
     {
       step(now);
       tx_power_step(power_save_step());
+      serve_phy_request();
       if (now - last_snapshot >= kSnapshotPeriodMs)
       {
         last_snapshot = now;
@@ -1042,14 +1058,26 @@ Status status()
   return internal::s_status;
 }
 
-// Copies the PHY registers the net task read last; false without them or when the mutex is not taken in time.  Any
-// task.  Without the periodic read (kPhyPoll) the copy is never filled, so the answer is a constant false and the
-// register copy is not linked (Z-803).
+// Asks the net task for a read of the PHY registers and waits for its answer at most internal::kPhyRequestWaitMs
+// (Z-1024), polling every 10 ms; then copies the registers.  false without a reader (kPhyOnDemand: a constant false
+// and nothing linked, Z-803), when the answer did not come in time, after a failed read or when the mutex is not taken
+// in time.  Any task but the net task (it would wait for itself); blocks the caller up to kPhyRequestWaitMs.
 bool phy_registers(uint16_t (&out)[kPhyRegCount])
 {
-  if constexpr (!internal::kPhyPoll)
+  if constexpr (!internal::kPhyOnDemand)
   {
     return false;
+  }
+  constexpr uint32_t kPollMs = 10;
+  const uint32_t asked = internal::s_phy_req_asked.fetch_add(1) + 1;
+  internal::wake_net_task();
+  for (uint32_t waited = 0; !net_phy::request_answered(internal::s_phy_req_done.load(), asked); waited += kPollMs)
+  {
+    if (waited >= internal::kPhyRequestWaitMs)
+    {
+      return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(kPollMs));
   }
   rtos::MutexLock lock(internal::s_mutex, pdMS_TO_TICKS(50));
   if (!lock.locked() || !internal::s_phy_ok)

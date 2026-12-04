@@ -251,6 +251,12 @@ int answer_topic(char *out, std::size_t capacity)
   return static_cast<int>(topic.size());
 }
 
+// See notify.h.
+bool answer_message(std::string_view topic)
+{
+  return is_answer_topic(topic, internal::kBuildConfig.zte);
+}
+
 namespace
 {
 

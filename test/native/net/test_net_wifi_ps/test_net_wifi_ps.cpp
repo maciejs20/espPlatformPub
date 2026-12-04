@@ -94,6 +94,15 @@ void test_wifi_ps_tracker_reapply_after_restart()
   TEST_ASSERT_TRUE(t.on_failed(power::WifiPsMode::None));
 }
 
+// Modem sleep is wanted by the request, by light sleep, or both (since 0.62.0).
+void test_modem_sleep_wanted_table()
+{
+  TEST_ASSERT_FALSE(power::modem_sleep_wanted(false, false));
+  TEST_ASSERT_TRUE(power::modem_sleep_wanted(true, false));
+  TEST_ASSERT_TRUE(power::modem_sleep_wanted(false, true));
+  TEST_ASSERT_TRUE(power::modem_sleep_wanted(true, true));
+}
+
 // Runs the tests of this suite.
 int main()
 {
@@ -106,5 +115,6 @@ int main()
   RUN_TEST(test_wifi_ps_tracker_only_on_change);
   RUN_TEST(test_wifi_ps_tracker_failure_once);
   RUN_TEST(test_wifi_ps_tracker_reapply_after_restart);
+  RUN_TEST(test_modem_sleep_wanted_table);
   return UNITY_END();
 }

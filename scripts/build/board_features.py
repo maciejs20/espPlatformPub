@@ -11,7 +11,9 @@
 # Command line (no SCons): `python3 platform/scripts/build/board_features.py --check-all` does the same lib_ignore
 # check for
 # every env of src/bsp/boards/*/board.ini and platformio.ini, exit 1 with a list; `--list-envs` prints the board.ini
-# envs.
+# envs;
+# `--list-tiers` prints "<env> <tier>" for them (custom_build_tier, 1 when absent; a value other than 1, 2, 3 is an
+# error naming the env, exit 2).
 # Product names (macros, directories, blocks, feature table) come from the product's scripts/build/project_config.py.
 # The parsers (spec features, variant, ini sections) are also used by copy_bins.py and check_targets.py.
 
@@ -293,7 +295,11 @@ class Ini:
         self.parser = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=None)
         self.parser.optionxform = str
         try:
-            self.parser.read([os.path.join(root, "platformio.ini")] + self.board_ini, encoding="utf-8")
+            # The tree's [platform_common] (platform/ in a product, the root in the tree), so ${platform_common.x}
+            # references resolve as PlatformIO resolves them through extra_configs.
+            common = [p for p in (os.path.join(root, "platform", "platformio_common.ini"),
+                                  os.path.join(root, "platformio_common.ini")) if os.path.isfile(p)][:1]
+            self.parser.read([os.path.join(root, "platformio.ini")] + common + self.board_ini, encoding="utf-8")
         except configparser.Error as exc:
             raise SpecError(str(exc))
         self.env_board_dir = {}
@@ -392,15 +398,39 @@ def _scons_main(env):
         print("[board-features] excluded: %s" % ", ".join(dirs))
 
 
+# Build tiers of an env (option custom_build_tier of its section or of a section it extends); build_all.sh --tier.
+kTiers = ("1", "2", "3")
+
+
+def env_tiers(ini):
+    """[(env, tier)] of every board.ini env of `ini` in file order, tier an int; an env without custom_build_tier is
+    tier 1. Raises SpecError naming the env when the value is not 1, 2 or 3."""
+    result = []
+    for env_name in ini.env_board_dir:
+        value = ini.get("env:" + env_name, "custom_build_tier").strip()
+        if value and value not in kTiers:
+            raise SpecError("env:%s: custom_build_tier '%s' is not 1, 2 or 3" % (env_name, value))
+        result.append((env_name, int(value or "1")))
+    return result
+
+
 def _cli():
     """`--check-all`: exit 0 when every env is consistent, 1 with the list otherwise. `--list-envs`: every env of the
-    board.ini files, one per line, file by file (build_all.sh)."""
+    board.ini files, one per line, file by file. `--list-tiers`: the same with the tier ("<env> <tier>"); a bad tier
+    value prints the error and exits 2 (build_all.sh)."""
     root = project_paths.PROJECT_DIR
+    if sys.argv[1:] == ["--list-tiers"]:
+        try:
+            print("\n".join("%s %d" % pair for pair in env_tiers(Ini(root))))
+        except SpecError as exc:
+            sys.stderr.write("board_features: %s\n" % exc)
+            return 2
+        return 0
     if sys.argv[1:] == ["--list-envs"]:
         print("\n".join(Ini(root).env_board_dir))
         return 0
     if sys.argv[1:] != ["--check-all"]:
-        sys.stderr.write("usage: python3 platform/scripts/build/board_features.py --check-all | --list-envs\n")
+        sys.stderr.write("usage: python3 platform/scripts/build/board_features.py --check-all | --list-envs | --list-tiers\n")
         return 2
     errors = check_all(root)
     for error in errors:

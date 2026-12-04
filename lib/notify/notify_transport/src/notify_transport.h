@@ -2,7 +2,8 @@
 
 // MQTT transport of the fault notifier (sms-alerts.md §Transport): one message at a time with QoS 1 and retain false
 // on the send topic of the product's contract, the generic notification `<prefix>/notify` (exactly `{ref, name, kind,
-// severity, to, text, faults, more, ts}`) or the zteBridge order `<prefix>/sms/send` (exactly `{to, text, ref}`). The
+// severity, to, text, faults, more, ts}`) or the zteBridge order on the fixed `/internet/mc889/sms/send` (exactly
+// `{to, text, ref}`, the prefix ignored, op. 2026-12-01). The
 // contract is data (ContractSpec), so a product links only its own payload function. Without an awaited answer the
 // broker's acknowledgement means sent; with it the answer `{ref, ok, error?, detail?, recipients?}` is matched by `ref`
 // on the answer topic within 90 s. A retry 60 s later only on `busy` or a missing broker acknowledgement (10 s), at
@@ -47,12 +48,14 @@ struct PayloadInput
   uint8_t faults_max = 0; // faults listed in a generic message
 };
 
-// One MQTT contract: topic levels under the prefix, whether the answer is always awaited, and the payload.
+// One MQTT contract: its topics (levels under the prefix, or whole fixed topics), whether the answer is always
+// awaited, and the payload.
 struct ContractSpec
 {
   const char *send_topic;
   const char *answer_topic;
   bool answer_always; // the receiver always answers (zteBridge); else only with Settings::await_answer
+  bool prefixed;      // the topics go under the prefix setting (generic); else they are fixed (zteBridge)
   std::string (*payload)(const PayloadInput &);
 };
 
@@ -67,7 +70,9 @@ std::string order_payload(const PayloadInput &input);
 // notify_zte.cpp, which an image links only through a reference to kZteFormat (Config::zte of a private build).
 struct ZteFormat
 {
-  const ContractSpec *spec;  // `<prefix>/sms/send`, the order payload, the answer on `<prefix>/sms/sent` always
+  const ContractSpec *spec;  // fixed `/internet/mc889/sms/send`, the order payload, the answer on the fixed
+                             // `/internet/mc889/sms/sent` always
+  const char *topic_text;    // the fixed order topic the page shows instead of the prefix field
   const char *name;          // the JSON value of the format setting, `zte`
   const char *label;         // the page's option text of the zteBridge order
   const char *generic_label; // the page's option text of the generic notification
@@ -78,8 +83,14 @@ extern const ZteFormat kZteFormat;
 // The spec of a contract: the zteBridge order's spec for ZteOrder with `zte` set, else the generic notification.
 const ContractSpec &contract_spec(Contract contract, const ZteFormat *zte);
 
-// The topic the runtime subscribes to for the answers: `prefix` + the spec's answer level.
+// The topic a message of `spec` is published on: `prefix` + the spec's send level, or the fixed send topic.
+std::string send_topic(const ContractSpec &spec, std::string_view prefix);
+// The topic the runtime subscribes to for the answers: `prefix` + the spec's answer level, or the fixed answer topic.
 std::string answer_topic(const ContractSpec &spec, std::string_view prefix);
+// Whether an incoming MQTT message on `topic` is a notifier answer: a topic ending in the generic answer level
+// `/notify/result`, or the fixed zteBridge answer topic when `zte` is set. Constants only, so any task (also the MQTT
+// client's event handler) may call it; a product routes such messages to the notifier, not to its own inputs.
+bool is_answer_topic(std::string_view topic, const ZteFormat *zte);
 // Correlation id `<slug>-<wall ms>-<n>`, cut to kRefMax characters.
 std::string make_ref(std::string_view slug, int64_t wall_ms, uint32_t n);
 

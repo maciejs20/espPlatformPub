@@ -330,6 +330,95 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(out.endswith("1 finding(s)\n"))
 
+class PatternExceptionTest(unittest.TestCase):
+    """One requirement per test: the product's pattern exceptions (RELEASE_PATTERN_ALLOWED, since 0.57.0)."""
+
+    def setUp(self):
+        """Fresh temp tree with a deny-list, a product dir and one set holding a private address and a home host."""
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        self.deny = os.path.join(self.root, "deny.txt")
+        write(self.deny, "TestNet\n")
+        self.product = os.path.join(self.root, "prod")
+        os.makedirs(self.product)
+        self.env = {scan_release.DENYLIST_ENV: self.deny}
+        self.set_dir = os.path.join(self.root, "bin", "full", "env1", "1.0.0")
+        self.addr = ".".join(["10", "1", "2", "3"])
+        write(os.path.join(self.set_dir, "firmware.bin"), ("\x00mqtt://%s\x00nas.lan\x00" % self.addr).encode())
+
+    def tearDown(self):
+        """Removes the temp tree and the log of the run."""
+        self.tmp.cleanup()
+        with contextlib.suppress(FileNotFoundError):
+            os.remove("/tmp/prod-scan-release.log")
+
+    def run_main(self, argv, table):
+        """(exit code, output) of scan_release.main with the pattern exception `table`."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = scan_release.main(argv, self.env, self.product, table)
+        return code, out.getvalue()
+
+    def test_allowed_value_passes_unlisted_fails(self):
+        table = {"private address:" + self.addr: "broker default of a private build"}
+        code, out = self.run_main([self.set_dir], table)
+        self.assertEqual((code, out.count("FAIL ")), (1, 1))
+        self.assertIn("FAIL %s: home host 'na***' at 0x11\n" % os.path.join(self.set_dir, "firmware.bin"), out)
+
+    def test_all_listed_exit_0(self):
+        table = {"private address:" + self.addr: "broker", "home host:nas.lan": "host"}
+        self.assertEqual(self.run_main([self.set_dir], table), (0, "SCANNED 1 set(s) scanned, 0 finding(s)\n"
+                                                                   "log: /tmp/prod-scan-release.log\n"))
+
+    def test_kind_must_match(self):
+        code, out = self.run_main([self.set_dir], {"home host:" + self.addr: "x", "home host:nas.lan": "y"})
+        self.assertEqual(code, 1)
+        self.assertIn("private address '10***'", out)
+
+    def test_stale_entry_fails(self):
+        table = {"private address:" + self.addr: "broker", "home host:nas.lan": "host",
+                 "home host:old.lan": "removed host"}
+        code, out = self.run_main([self.set_dir], table)
+        self.assertEqual((code, out.count("FAIL ")), (1, 1))
+        self.assertIn("FAIL RELEASE_PATTERN_ALLOWED: stale exception home host 'ol***' (no finding in the scanned "
+                      "files)\n", out)
+        self.assertIn("SCANNED 1 set(s) scanned, 1 finding(s)", out)
+
+    def test_not_used_with_public(self):
+        table = {"private address:" + self.addr: "broker", "home host:nas.lan": "host"}
+        code, out = self.run_main(["--public", self.set_dir], table)
+        self.assertEqual((code, out.count("FAIL "), out.count("stale")), (1, 2, 0))
+
+    def test_listed_value_not_exempted(self):
+        write(os.path.join(self.set_dir, "firmware.bin"), b"\x00testnet\x00")
+        code, out = self.run_main([self.set_dir], {"private address:testnet": "wrong use"})
+        self.assertEqual(code, 1)
+        self.assertIn("listed value 'Te***'", out)
+
+    def test_absolute_path_not_exemptable(self):
+        code, out = self.run_main([self.set_dir], {"absolute path:/mnt/devel": "not allowed"})
+        self.assertEqual(code, 2)
+        self.assertIn("RELEASE_PATTERN_ALLOWED: entry absolute path:/mnt/devel is not", out)
+
+    def test_missing_why_exit_2(self):
+        code, out = self.run_main([self.set_dir], {"home host:nas.lan": " "})
+        self.assertEqual(code, 2)
+        self.assertIn("RELEASE_PATTERN_ALLOWED: entry home host:nas.lan has no why text\n", out)
+
+    def test_not_a_dict_exit_2(self):
+        self.assertEqual(self.run_main([self.set_dir], ["home host:nas.lan"])[0], 2)
+
+    def test_gzip_member_exempted(self):
+        packed = gzip.compress(b"<p>nas.lan</p>")
+        write(os.path.join(self.set_dir, "firmware.bin"), b"\x00clean\x00" + packed)
+        self.assertEqual(self.run_main([self.set_dir], {"home host:nas.lan": "page"})[0], 0)
+
+    def test_tree_stale_entry_fails(self):
+        tree = os.path.join(self.root, "tree")
+        write(os.path.join(tree, "a.txt"), "nothing\n")
+        code, out = self.run_main(["--tree", tree], {"home host:nas.lan": "host"})
+        self.assertEqual((code, out.count("stale exception")), (1, 1))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -188,24 +188,26 @@ void test_load_migration()
   TEST_ASSERT_EQUAL_STRING("format", s_refused[0].c_str());
 }
 
-// The specs and answer topics of both values.
+// The specs and answer topics of both values: the generic ones under the prefix, the zteBridge ones fixed.
 void test_contract_specs()
 {
   TEST_ASSERT_EQUAL_STRING("/notify", contract_spec(Contract::Generic, &kZteFormat).send_topic);
-  TEST_ASSERT_EQUAL_STRING("/sms/send", contract_spec(Contract::ZteOrder, &kZteFormat).send_topic);
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/send", contract_spec(Contract::ZteOrder, &kZteFormat).send_topic);
   TEST_ASSERT_EQUAL_STRING("gw/notify/result",
                            answer_topic(contract_spec(Contract::Generic, &kZteFormat), "gw").c_str());
-  TEST_ASSERT_EQUAL_STRING("gw/sms/sent", answer_topic(contract_spec(Contract::ZteOrder, &kZteFormat), "gw").c_str());
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/sent",
+                           answer_topic(contract_spec(Contract::ZteOrder, &kZteFormat), "gw").c_str());
 }
 
-// A generic-default service set to zteBridge publishes the order `{to, text, ref}` on `<prefix>/sms/send`.
+// A generic-default service set to zteBridge publishes the order `{to, text, ref}` on the fixed
+// `/internet/mc889/sms/send`, whatever the prefix.
 void test_service_sends_zte_order()
 {
   ServiceB service;
   Settings settings = settings_with(kServiceB, "ops");
   settings.contract = Contract::ZteOrder;
   publish_one(service, settings);
-  TEST_ASSERT_EQUAL_STRING("gw/sms/send", s_port.published[0].first.c_str());
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/send", s_port.published[0].first.c_str());
   TEST_ASSERT_EQUAL_STRING("to,text,ref", members(0).c_str());
 }
 
@@ -284,7 +286,8 @@ void test_public_replace_drops_format()
   TEST_ASSERT_TRUE(private_out.contract == Contract::Generic);
 }
 
-// The page member: the format key and its two options only in a private build.
+// The page member: the format key and its two options only in a private build; the zteBridge option carries its
+// fixed order topic as the third element.
 void test_page_format_only_private()
 {
   const std::string head = "{\"windows\":1,\"budget\":false,\"recipientRequired\":true,\"logEntries\":100,"
@@ -294,7 +297,8 @@ void test_page_format_only_private()
   const std::string routes = "\"routes\":{\"status\":\"/s\",\"catalog\":\"/c\",\"settings\":\"/p\",\"test\":\"/t\"}}";
   TEST_ASSERT_EQUAL_STRING((head + "}," + routes).c_str(), page_text(kServicePublic).c_str());
   TEST_ASSERT_EQUAL_STRING((head + ",\"mqttFormat\":\"format\"},\"mqttFormats\":[[\"generic\","
-                                   "\"Ogólny (<prefix>/notify)\"],[\"zte\",\"zteBridge (<prefix>/sms/send)\"]]," +
+                                   "\"Ogólny (<prefix>/notify)\"],[\"zte\",\"zteBridge (/internet/mc889/sms/send)\","
+                                   "\"/internet/mc889/sms/send\"]]," +
                             routes)
                                .c_str(),
                            page_text(kServiceA).c_str());

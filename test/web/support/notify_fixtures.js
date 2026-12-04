@@ -8,8 +8,10 @@
 const KEYS = { enabled: 'notifyEnabled', prefix: 'notifyPrefix', name: 'notifyName', dailyCap: 'notifyDailyCap',
   segments: 'notifySegments', severities: 'notifyLevels', codes: 'notifyCodes', awaitAnswer: 'notifyAnswer',
   recipient: 'notifyRecipient', mqttFormat: 'notifyMqttFormat' };
-// The format options of a private build (notify_api page_json from ZteFormat).
-const MQTT_FORMATS = [['generic', 'Ogólny (<prefix>/notify)'], ['zte', 'zteBridge (<prefix>/sms/send)']];
+// The format options of a private build (notify_api page_json from ZteFormat): the zteBridge entry carries its fixed
+// order topic.
+const MQTT_FORMATS = [['generic', 'Ogólny (<prefix>/notify)'],
+  ['zte', 'zteBridge (/internet/mc889/sms/send)', '/internet/mc889/sms/send']];
 const ROUTES = { status: '/api/notify', catalog: '/api/notify/catalog', settings: '/api/settings/notify',
   test: '/api/notify/test' };
 const CHANNEL_KEYS = { channel: 'notifyChannel', szybkismsToken: 'notifySzybkismsToken',

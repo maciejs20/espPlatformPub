@@ -1,0 +1,9 @@
+{
+  "name": "core_flash_route",
+  "version": "0.1.0",
+  "description": "Route of one flash partition call (direct, through the flash I/O task, or refused) from the caller's context. Header only, no hardware; pure functions, callable from any task.",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

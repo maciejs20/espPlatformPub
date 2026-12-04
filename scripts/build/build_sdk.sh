@@ -52,9 +52,9 @@ readonly kLog="${PLAT_SDK_LOG:-/tmp/plat-build-sdk.log}"
 readonly kLock=/tmp/plat-build-sdk.lock
 # Prefix of the environment names before 0.9.31 (old_env_check); kept apart so the product name is not written here.
 readonly kOldEnvPrefix=PANEL
-readonly kPackageName=esp32-3.3.8-h-panel.6
+readonly kPackageName=esp32-3.3.8-h-panel.10
 # package.json version: ESP-IDF version of the base package (5.5.4) + own build number.
-readonly kPackageVersion=5.5.4+panel.6
+readonly kPackageVersion=5.5.4+panel.10
 readonly kOutDir="${PLAT_SDK_OUT_DIR:-$HOME/pio-build/sdk}"
 readonly kWorkDir="$HOME/pio-build/sdk"
 readonly kBuilderDir="$kWorkDir/lib-builder"
@@ -103,7 +103,9 @@ readonly kOpiOverrides=$kSdkDir/panel-sdkconfig.opi_ram
 readonly kVariantPattern='^(qio|dio|qout|dout|opi)_(qspi|opi)$'
 # Keys the SDK configuration derives from the overrides (the other options of the same choices and the sizes they set),
 # from the comparison reports of esp32-3.3.8-h-panel.1, for the options CONFIG_PM_ENABLE opens panel.2, and panel.4
-# (CONFIG_HEAP_TRACK_DELETED_TASKS; no longer derived since panel.6 dropped heap task tracking, kept as history).
+# (CONFIG_HEAP_TRACK_DELETED_TASKS; no longer derived since panel.6 dropped heap task tracking, kept as history), and the
+# options CONFIG_FREERTOS_USE_TICKLESS_IDLE opens and the old name of CONFIG_ESP_WIFI_11R_SUPPORT (panel.8), and the
+# Wi-Fi buffer and lwIP defaults CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP changes on esp32, with their old names (panel.9), and the core dump and PSRAM stack keys the panel.10 esp32 options set.
 readonly kDerivedKeys=(
   CONFIG_COMPILER_OPTIMIZATION_LEVEL_RELEASE CONFIG_COMPILER_OPTIMIZATION_SIZE CONFIG_OPTIMIZATION_LEVEL_RELEASE
   CONFIG_ESP32S3_DATA_CACHE_64KB CONFIG_ESP32S3_DATA_CACHE_LINE_16B CONFIG_ESP32S3_DATA_CACHE_SIZE
@@ -112,6 +114,17 @@ readonly kDerivedKeys=(
   CONFIG_PM_PROFILING CONFIG_PM_TRACE CONFIG_PM_UPDATE_CCOMPARE_HLI_WORKAROUND CONFIG_USJ_NO_AUTO_LS_ON_CONNECTION
   CONFIG_LWIP_IPV4_NAPT CONFIG_LWIP_IPV4_NAPT_PORTMAP CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC CONFIG_ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY
   CONFIG_HEAP_TRACK_DELETED_TASKS CONFIG_TCP_SND_BUF_DEFAULT CONFIG_TCP_WND_DEFAULT
+  CONFIG_ESP_SLEEP_EVENT_CALLBACKS CONFIG_FREERTOS_IDLE_TIME_BEFORE_SLEEP CONFIG_PM_LIGHT_SLEEP_CALLBACKS
+  CONFIG_PM_RTOS_IDLE_OPT CONFIG_PM_SLP_DISABLE_GPIO CONFIG_ESP32_PHY_MAC_BB_PD CONFIG_ESP_PHY_MAC_BB_PD
+  CONFIG_MAC_BB_PD CONFIG_WPA_11R_SUPPORT
+  CONFIG_ESP_WIFI_AMSDU_TX_ENABLED CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER
+  CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM CONFIG_ESP_WIFI_RX_BA_WIN CONFIG_ESP_WIFI_STATIC_TX_BUFFER
+  CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM CONFIG_ESP_WIFI_TX_BUFFER_TYPE CONFIG_ESP32_WIFI_AMSDU_TX_ENABLED
+  CONFIG_ESP32_WIFI_CACHE_TX_BUFFER_NUM CONFIG_ESP32_WIFI_DYNAMIC_TX_BUFFER CONFIG_ESP32_WIFI_DYNAMIC_TX_BUFFER_NUM
+  CONFIG_ESP32_WIFI_RX_BA_WIN CONFIG_ESP32_WIFI_STATIC_TX_BUFFER CONFIG_ESP32_WIFI_STATIC_TX_BUFFER_NUM
+  CONFIG_ESP32_WIFI_TX_BUFFER_TYPE CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS CONFIG_LWIP_WND_SCALE
+  CONFIG_WIFI_LWIP_ALLOCATION_FROM_SPIRAM_FIRST
+  CONFIG_ESP32_CORE_DUMP_STACK_SIZE CONFIG_ESP_COREDUMP_USE_STACK_SIZE CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY
 )
 readonly kUsage="usage: platform/scripts/build/build_sdk.sh [--parse <log>]"
 

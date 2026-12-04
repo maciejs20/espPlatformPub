@@ -35,6 +35,27 @@ int hi(LinkHint h)
 
 } // namespace
 
+// A register read is repeated once after a busy MDIO bus, never after another refusal or a second busy (Z-1024).
+void test_retry_read()
+{
+  TEST_ASSERT_TRUE(net_phy::retry_read(true, 1));
+  TEST_ASSERT_FALSE(net_phy::retry_read(true, 2));
+  TEST_ASSERT_FALSE(net_phy::retry_read(true, 3));
+  TEST_ASSERT_FALSE(net_phy::retry_read(false, 1));
+  TEST_ASSERT_FALSE(net_phy::retry_read(false, 2));
+}
+
+// A request is answered by a read finished at or after it, also across the counter wrap (Z-1024).
+void test_request_answered()
+{
+  TEST_ASSERT_TRUE(net_phy::request_answered(5, 5));
+  TEST_ASSERT_TRUE(net_phy::request_answered(6, 5));
+  TEST_ASSERT_FALSE(net_phy::request_answered(4, 5));
+  TEST_ASSERT_FALSE(net_phy::request_answered(0, 5));
+  TEST_ASSERT_TRUE(net_phy::request_answered(1, 0xFFFFFFFFu));
+  TEST_ASSERT_FALSE(net_phy::request_answered(0xFFFFFFFFu, 1));
+}
+
 // Unity hook: nothing to set up.
 void setUp()
 {
@@ -177,5 +198,7 @@ int main()
   RUN_TEST(test_format_text);
   RUN_TEST(test_format_bound);
   RUN_TEST(test_clause22_readable);
+  RUN_TEST(test_retry_read);
+  RUN_TEST(test_request_answered);
   return UNITY_END();
 }

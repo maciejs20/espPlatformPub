@@ -189,12 +189,30 @@ const tests = {
     assert.ok(generic.includes('<div class="field"><label for="notify-mqttFormat">Format wiadomości MQTT<span ' +
       'class="notify-help" data-notify-help="MqttFormat"></span></label><select id="notify-mqttFormat" ' +
       'name="notifyMqttFormat"><option value="generic" selected>Ogólny (&lt;prefix&gt;/notify)</option><option ' +
-      'value="zte">zteBridge (&lt;prefix&gt;/sms/send)</option></select></div>'));
+      'value="zte">zteBridge (/internet/mc889/sms/send)</option></select></div>'));
     const zte = view.channelFields(fx.statusB(), 'mqtt');
     assert.ok(zte.includes('<option value="generic">Ogólny (&lt;prefix&gt;/notify)</option><option value="zte" ' +
-      'selected>zteBridge (&lt;prefix&gt;/sms/send)</option>'));
+      'selected>zteBridge (/internet/mc889/sms/send)</option>'));
     const body = view.formBody(fieldsA([input('notifyMqttFormat', 'zte')]), fx.statusA().page);
     assert.strictEqual(body.notifyMqttFormat, 'zte');
+  },
+  // zteBridge has a fixed topic (op. 2026-12-01): with it saved the prefix field is hidden and not required and the
+  // fixed order topic shows read-only without a name (never sent); with the generic format the reverse.
+  mqtt_fixed_topic_with_zte() {
+    const zte = view.channelFields(fx.statusB(), 'mqtt');
+    assert.ok(zte.includes('<div class="field" hidden><label for="notify-prefix">Prefiks tematów MQTT<span ' +
+      'class="notify-help" data-notify-help="Prefix"></span></label><input id="notify-prefix" name="notifyPrefix" ' +
+      'maxlength="47" value="fixture"></div>'));
+    assert.ok(zte.includes('<div class="field"><label for="notify-fixedTopic">Stały temat wiadomości' +
+      '<span class="notify-help" data-notify-help="FixedTopic"></span></label><input id="notify-fixedTopic" ' +
+      'value="/internet/mc889/sms/send" readonly></div>'));
+    const generic = view.channelFields(fx.statusA(), 'mqtt');
+    assert.ok(generic.includes('<div class="field"><label for="notify-prefix">'));
+    assert.ok(generic.includes('maxlength="47" value="fixture" required></div>'));
+    assert.ok(generic.includes('<div class="field" hidden><label for="notify-fixedTopic">'));
+    assert.strictEqual(view.fixedTopic(fx.statusA(), 'zte'), '/internet/mc889/sms/send');
+    assert.strictEqual(view.fixedTopic(fx.statusA(), 'generic'), '');
+    assert.strictEqual(view.fixedTopic(fx.statusPublic(), 'zte'), '');
   },
   // Public build (no format key, no format list): no format field, no zteBridge text, no format in the body.
   mqtt_format_absent_in_public_build() {
@@ -202,6 +220,7 @@ const tests = {
     assert.ok(!fields.includes('notify-mqttFormat'));
     assert.ok(!fields.includes('zteBridge'));
     assert.ok(fields.includes('id="notify-prefix"'));
+    assert.ok(!fields.includes('notify-fixedTopic'));
     assert.ok(fields.includes('id="notify-recipient"'));
     const keysOnly = fx.statusA();
     delete keysOnly.page.mqttFormats;

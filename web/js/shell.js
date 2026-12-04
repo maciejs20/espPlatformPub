@@ -64,7 +64,7 @@ var SHELL_WIDE = '(min-width: 960px)'; // the desktop breakpoint of platform.css
 
 // State of the shell: the declared table, the hooks, the entries with a section in the page, the access state and
 // the advanced view (true without the product's advancedMode hook: nothing is hidden).
-var shell = { table: [], hooks: {}, missing: new Set(), access: { passwordSet: false, loggedIn: false },
+var shell = { table: [], hooks: {}, missing: new Set(), access: { passwordSet: false, loggedIn: false, setup: false },
   current: '', currentHash: '', sheet: null, sheetDone: null, sheetToken: 0, badges: new Map(), login: null,
   lockBar: null, advanced: true, groupOpen: new Map() };
 // localStorage key of the advanced view choice: "1" on, "0" off, none = the product's default.
@@ -540,9 +540,13 @@ function openSheet({ title, body = [], actions = [], onAction = null }) {
 
 // ---------------------------------------------------------------- access and session lock
 
-// Takes the access state ({passwordSet, loggedIn}) and updates the header text and its one button.
+// Takes the access state ({passwordSet, loggedIn, setup}) and updates the header text and its one button.  `setup`
+// (optional, 0.60.0): true while the first-run setup screen shows; html[data-shell-setup] then hides the navigation,
+// the bottom bar and the access text and button (platform.css).  Omitted or false: the attribute goes.
 function setAccess(state) {
-  shell.access = { passwordSet: !!state.passwordSet, loggedIn: !!state.loggedIn };
+  shell.access = { passwordSet: !!state.passwordSet, loggedIn: !!state.loggedIn, setup: !!state.setup };
+  if (state.setup) document.documentElement.setAttribute('data-shell-setup', '');
+  else document.documentElement.removeAttribute('data-shell-setup');
   const btn = $('#access-btn');
   if (!btn) return;
   $('#access-state').textContent = pageText(shell.access.loggedIn ? 'shellLoggedIn' : 'shellLoggedOut');

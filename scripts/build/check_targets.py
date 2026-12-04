@@ -49,8 +49,11 @@
 # The include and gating checks use the flags of every env (board spec plus the env's build.<MACRO> switches).
 # No source or page line of src/, lib/ (third-party code left out), web/ and the same trees of platform/ holds the
 # operator's environment (op. 2026-11-02, env_literals.py): an #include of app/secrets.h, a private IPv4 literal outside
-# the configuration AP subnet, a home network host name; exceptions only in _ENV_LITERAL_ALLOWED. The page trees are
-# scanned for every text type embed_web.py packs (web_files.WEB_TEXT_EXT, R10-13).
+# the configuration AP subnet, a home network host name; exceptions in _ENV_LITERAL_ALLOWED (files of the shared tree)
+# and, since 0.57.0, in the optional ENV_LITERAL_ALLOWED of the product's project_config.py ("path:literal" -> why, the
+# product's own files only; an entry without a why text, under platform/ or without a matching finding is an error,
+# except for an absent gitignored file such as src/app/secrets.h of a fresh clone).
+# The page trees are scanned for every text type embed_web.py packs (web_files.WEB_TEXT_EXT, R10-13).
 # Does not check: the binary page files (.ico), the values of the local deny-list of scan_release.py (sources may
 # hold listed words the images allow), generated or built files.
 # Prints every problem and exits 1; exits 0 with a one-line summary when all is consistent.
@@ -60,6 +63,7 @@
 import glob
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -217,26 +221,86 @@ def env_literal_files(root):
                 yield path, os.path.relpath(path, root).replace(os.sep, "/")
 
 
-def env_literal_line_errors(rel, text, allowed=_ENV_LITERAL_ALLOWED):
+def env_literal_line_errors(rel, text, allowed=_ENV_LITERAL_ALLOWED, product=frozenset(), used=None):
     """Errors of the environment rule in `text` of file `rel`, one per finding with its line, without the entries of
-    `allowed` ("path:literal", a file of the shared tree under its path there)."""
+    `allowed` ("path:literal", a file of the shared tree under its path there) and of `product` ("path:literal" of a
+    product file, never matching a file below platform/); adds every `product` entry that exempted a finding to the
+    set `used` when given."""
     errors = []
+    in_shared = rel.startswith(_SHARED_PREFIX)
+    shared = rel[len(_SHARED_PREFIX):] if in_shared else rel
     for number, line in enumerate(text.split("\n"), 1):
         for _, kind, value in env_literals.findings(line):
-            shared = rel[len(_SHARED_PREFIX):] if rel.startswith(_SHARED_PREFIX) else rel
-            if "%s:%s" % (shared, value) not in allowed:
+            own = "%s:%s" % (rel, value)
+            if not in_shared and own in product:
+                if used is not None:
+                    used.add(own)
+            elif "%s:%s" % (shared, value) not in allowed:
                 errors.append("%s:%d: %s of the operator's environment (op. 2026-11-02): %s"
                               % (rel, number, kind, value))
     return errors
 
 
-def check_env_literals(root):
-    """Errors of the environment rule over every scanned file of the project at `root`."""
+# Name of the product's optional exception table of the environment rule in project_config.py (since 0.57.0).
+PRODUCT_ENV_ALLOWED = "ENV_LITERAL_ALLOWED"
+
+
+def product_env_allowed_errors(product_allowed):
+    """Errors of the product's exception table `product_allowed` (dict "path:literal" -> why): not a dict, a key
+    without "path:literal" form, a path of the shared tree (its exceptions live in _ENV_LITERAL_ALLOWED), an empty or
+    missing why text."""
+    if not isinstance(product_allowed, dict):
+        return ["%s: a dict \"path:literal\" -> why is expected" % PRODUCT_ENV_ALLOWED]
     errors = []
+    for key in sorted(product_allowed):
+        path, sep, literal = str(key).partition(":")
+        why = product_allowed[key]
+        if not sep or not path or not literal:
+            errors.append("%s: entry %s is not \"path:literal\"" % (PRODUCT_ENV_ALLOWED, key))
+        elif path.startswith(_SHARED_PREFIX):
+            errors.append("%s: entry %s names a file of the shared tree; the product lists only its own files"
+                          % (PRODUCT_ENV_ALLOWED, key))
+        if not isinstance(why, str) or not why.strip():
+            errors.append("%s: entry %s has no why text" % (PRODUCT_ENV_ALLOWED, key))
+    return errors
+
+
+def check_env_literals(root, product_allowed=None):
+    """Errors of the environment rule over every scanned file of the project at `root`, without the entries of
+    _ENV_LITERAL_ALLOWED and of the product's table `product_allowed` (dict "path:literal" -> why, None = none),
+    plus the errors of that table: malformed entries (product_env_allowed_errors()) and entries that exempt no
+    finding any more (stale)."""
+    product_allowed = {} if product_allowed is None else product_allowed
+    errors = product_env_allowed_errors(product_allowed)
+    if errors:
+        return errors
+    product = frozenset(product_allowed)
+    used = set()
     for path, rel in env_literal_files(root):
         with open(path, encoding="utf-8", errors="replace") as f:
-            errors += env_literal_line_errors(rel, f.read())
+            errors += env_literal_line_errors(rel, f.read(), _ENV_LITERAL_ALLOWED, product, used)
+    for key in sorted(set(product_allowed) - used):
+        path = key.partition(":")[0]
+        if not os.path.exists(os.path.join(root, path)) and git_ignored(root, path):
+            continue
+        errors.append("%s: allowed entry %s has no matching finding any more (remove it)" % (PRODUCT_ENV_ALLOWED, key))
     return errors
+
+
+# Limit of the git call of git_ignored() (a local index lookup; seconds).
+_GIT_TIMEOUT_S = 10
+
+
+def git_ignored(root, rel):
+    """True when git ignores the path `rel` of the repository at `root` (a gitignored file such as src/app/secrets.h
+    is absent in a fresh clone, so its exceptions are not stale there); False when git is missing, fails or times
+    out."""
+    try:
+        return subprocess.run(["git", "-C", root, "check-ignore", "-q", "--no-index", rel],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=_GIT_TIMEOUT_S).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 def check_target_tests(root):
@@ -278,8 +342,10 @@ def check_psram_caps(root):
 
 
 # Calls that map flash (directly or through otadata reads and image verification) and so must not run on a task whose
-# stack is in PSRAM (ESP-IDF asserts esp_task_stack_is_sane_cache_disabled() in the cache disable).  Flash reads and
-# writes through the flash driver (esp_flash_read, esp_partition_read/write, LittleFS, NVS) do not map and are allowed.
+# stack is in PSRAM (ESP-IDF asserts esp_task_stack_is_sane_cache_disabled() in the cache disable).  On a plain ESP32
+# every flash read and write disables the cache too: LittleFS and NVS reach flash only through the esp_partition
+# functions that src/core/flash_io wraps (check_flash_io), and direct flash driver calls are limited by
+# check_flash_direct (op. 2026-12-04, Z-1014).
 _FLASH_MAP_RE = re.compile(
     r"\b(esp_partition_mmap|spi_flash_mmap|spi_flash_mmap_pages|esp_mmu_map|bootloader_mmap|esp_image_verify"
     r"|esp_image_get_metadata|esp_ota_get_state_partition|esp_ota_get_partition_description|esp_ota_begin"
@@ -311,6 +377,70 @@ def check_flash_map(root):
                 if _FLASH_MAP_RE.search(line.split("//", 1)[0]):
                     errors.append("%s:%d: flash-mapping call outside the internal-stack files (a PSRAM stack must "
                                   "not map flash): %s" % (rel, number, line.strip()))
+    return errors
+
+
+# A direct call of the flash driver (esp_flash_*, spi_flash_*) in a code line.  On a plain ESP32 each one disables the
+# cache and asserts on a PSRAM stack; only the esp_partition functions are routed through the flash I/O task
+# (src/core/flash_io), so direct calls stay in files whose code runs on internal stacks (op. 2026-12-04, Z-1014).
+_FLASH_DIRECT_RE = re.compile(r"\b(?:esp_flash|spi_flash)_\w+\s*\(")
+# Files of the shared tree allowed to call it (path in the tree), each with the context it runs in; the product's own
+# files: project_config.FLASH_DIRECT_ALLOWED (path relative to the product root).
+_FLASH_DIRECT_ALLOWED = {
+    "src/core/supervisor/coredump.cpp": "core dump check at boot (setup) and erase from the httpd task",
+    "src/web/api_system.cpp": "partition read of the httpd task (internal stack)",
+    "src/web/api_memory.cpp": "flash size of the httpd task (internal stack)",
+}
+# The link flag that routes one esp_partition function through src/core/flash_io; the list is the build_flags of
+# [platform_common] in the tree's platformio_common.ini.
+_WRAP_RE = re.compile(r"-Wl,--wrap=(\w+)")
+
+
+def shared_rel(root, tools, rel):
+    """Path of the tree's file `rel` as the source scan of project `root` names it (below platform/ in a product)."""
+    return rel if os.path.abspath(root) == os.path.abspath(tools) else _SHARED_PREFIX + rel
+
+
+def check_flash_direct(root, tools):
+    """Code lines of the firmware source trees (project_config.INCLUDE_ROOTS) that call the flash driver directly
+    outside the tree's and the product's allow-lists, and stale entries; returns the error list."""
+    allowed = {shared_rel(root, tools, rel): why for rel, why in _FLASH_DIRECT_ALLOWED.items()}
+    allowed.update(project_config.FLASH_DIRECT_ALLOWED)
+    errors = check_allow_list(root, allowed, _FLASH_DIRECT_RE, "FLASH_DIRECT_ALLOWED", code_only=True)
+    for path, rel in source_files(root, project_config.INCLUDE_ROOTS):
+        if rel in allowed:
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for number, line in enumerate(f, 1):
+                if _FLASH_DIRECT_RE.search(line.split("//", 1)[0]):
+                    errors.append("%s:%d: direct flash driver call outside FLASH_DIRECT_ALLOWED (on a plain ESP32 it "
+                                  "asserts on a PSRAM stack; use the esp_partition functions): %s"
+                                  % (rel, number, line.strip()))
+    return errors
+
+
+def wrap_symbols(tools):
+    """The functions the tree's [platform_common] build_flags wrap, in file order."""
+    import configparser
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.read(os.path.join(tools, "platformio_common.ini"), encoding="utf-8")
+    return _WRAP_RE.findall(parser.get("platform_common", "build_flags", fallback=""))
+
+
+def check_flash_io(ini, tools):
+    """Errors for every board env whose resolved build_flags lack a --wrap flag of the tree's [platform_common]
+    build_flags (without them the flash calls of a PSRAM stack are not routed; docs/contract.md section 32), and for a
+    tree without that list."""
+    symbols = wrap_symbols(tools)
+    if not symbols:
+        return ["platformio_common.ini: [platform_common] build_flags hold no -Wl,--wrap= flag"]
+    errors = []
+    for env_name in sorted(ini.env_board_dir):
+        got = set(_WRAP_RE.findall(ini.get("env:" + env_name, "build_flags")))
+        missing = [sym for sym in symbols if sym not in got]
+        if missing:
+            errors.append("%s: build_flags lack -Wl,--wrap= for %s (add ${platform_common.build_flags})"
+                          % (env_name, ", ".join(missing)))
     return errors
 
 
@@ -977,9 +1107,11 @@ def main():
         errors += include_self_test(tools)
         errors += project_config.extra_target_errors(root)
         errors += check_target_tests(root)
-        errors += check_env_literals(root)
+        errors += check_env_literals(root, getattr(project_config, PRODUCT_ENV_ALLOWED, None))
         errors += check_psram_caps(root)
         errors += check_flash_map(root)
+        errors += check_flash_direct(root, tools)
+        errors += check_flash_io(ini, tools)
         errors += check_tcp_connect(root)
         errors += check_cpu_clock(root)
         errors += check_rx_only.errors(root, project_config.INCLUDE_ROOTS)

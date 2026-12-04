@@ -105,6 +105,16 @@ enum class Chip : uint8_t
   Esp32P4,
 };
 
+// True when the flash calls of a task need the flash I/O task (src/core/flash_io, op. 2026-12-04, Z-1014): on a plain
+// ESP32 every flash operation disables the cache and asserts on a PSRAM stack, so a board of that chip with any task
+// stack in PSRAM (`psram_stacks`) routes them.  The ESP32-S3 SDK runs code and constants from PSRAM
+// (SPIRAM_FETCH_INSTRUCTIONS and SPIRAM_RODATA), so its flash driver never disables the cache
+// (SPI_FLASH_CACHE_NO_DISABLE, spi_flash_os_func_app.c:29) and calls flash directly.
+constexpr bool flash_proxy(Chip chip, bool psram_stacks)
+{
+  return chip == Chip::Esp32 && psram_stacks;
+}
+
 // PSRAM of a module variant.
 enum class PsramType : uint8_t
 {

@@ -230,6 +230,30 @@ def _guard_commit(out_dir):
     return commit, platform_sha
 
 
+def _set_paths(env):
+    """(env directory, version set directory, with_assets) of the env being built; raises LayoutError or SpecError."""
+    flags = board_features.project_flags(env)
+    board = board_features.flag_value(flags, project_config.BOARD_MACRO)
+    panel_variant = board_features.flag_value(flags, project_config.VARIANT_MACRO)
+    variant = bin_layout.variant_of_board(PROJECT_DIR, board, panel_variant)
+    with_assets = board_features.parse_features(PROJECT_DIR, board, variant).get("assets", False)
+    env_dir = bin_layout.env_root(PROJECT_DIR, env.subst("$PIOENV"), variant)
+    return env_dir, os.path.join(env_dir, _firmware_version()), with_assets
+
+
+def _set_missing(env):
+    """True when the version set of this build or its ELF archive entry is missing (deleted by hand), so the post
+    action must run although the firmware is up to date (Z-998 of a product: a deleted set was not written again
+    without a relink). Errors leave the decision to the build (False)."""
+    try:
+        _env_dir, out_dir, _assets = _set_paths(env)
+    except (bin_layout.LayoutError, board_features.SpecError):
+        return False
+    set_ok = os.path.isfile(os.path.join(out_dir, "firmware.bin"))
+    elf_ok = os.path.isfile(os.path.join(bin_layout.elf_archive_dir(PROJECT_DIR, out_dir), "firmware.elf"))
+    return not (set_ok and elf_ok)
+
+
 def _copy_firmware(target, source, env):
     """Post action of the firmware .bin: writes bin/<variant>/<env>/<version>/ (bin/<variant>/<custom_bin_path>/... for
     an env with that board.ini option, bin_layout.env_root) and updates current/CURRENT.txt of that env directory to
@@ -240,19 +264,13 @@ def _copy_firmware(target, source, env):
     for t in target:
         _check_app_size(t.get_abspath(), rows)
         _check_marker_head(t.get_abspath())
-    flags = board_features.project_flags(env)
-    board = board_features.flag_value(flags, project_config.BOARD_MACRO)
-    panel_variant = board_features.flag_value(flags, project_config.VARIANT_MACRO)
     try:
-        variant = bin_layout.variant_of_board(PROJECT_DIR, board, panel_variant)
-        with_assets = board_features.parse_features(PROJECT_DIR, board, variant).get("assets", False)
-        env_dir = bin_layout.env_root(PROJECT_DIR, env_name, variant)
+        env_dir, out_dir, with_assets = _set_paths(env)
     except (bin_layout.LayoutError, board_features.SpecError) as exc:
         sys.stderr.write("[copy-bins] error: %s\n" % exc)
         env.Exit(1)
         return
     version = _firmware_version()
-    out_dir = os.path.join(env_dir, version)
     commits = _guard_commit(out_dir)
     if commits is None:
         return
@@ -298,3 +316,7 @@ def _prune(env_dir):
 
 
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", _copy_firmware)  # noqa: F821
+# A version set or ELF archive entry deleted by hand is written again on the next build: the .bin (a cheap
+# elf2image, no relink) is rebuilt so its post action runs.
+if _set_missing(env):  # noqa: F821
+    env.AlwaysBuild(env.subst("$BUILD_DIR/${PROGNAME}.bin"))  # noqa: F821

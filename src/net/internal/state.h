@@ -36,6 +36,12 @@ namespace net::internal
 
 constexpr const char *kTag = "net";
 constexpr uint32_t kSnapshotPeriodMs = 1000;
+// Longest wait of net::phy_registers() for the net task (Z-1024): the request wakes the task, which may still finish
+// one pass (net::step) or one of its waits of cfg::kNetTaskPeriodMs; the 32 reads take a few ms, a busy register
+// 2 ms more.  Two periods plus 100 ms cover that; the callers (port 24 shell, self-test, hardware test) stay far below
+// the watchdog limit.
+constexpr uint32_t kPhyRequestWaitMs = 2 * cfg::kNetTaskPeriodMs + 100;
+static_assert(kPhyRequestWaitMs < cfg::kWdtTimeoutMs / 4, "the PHY request wait stays far below the watchdog limit");
 // 2023-11-14: an earlier time means not synchronised (the panel clock bound, Z-784)
 constexpr time_t kMinValidEpoch = static_cast<time_t>(core_clock::kMinValidEpoch);
 constexpr uint16_t kDnsPort = 53;
@@ -98,11 +104,15 @@ extern net_uplink::ApMode s_boot_ap;
 // Service mode entered at boot: written by the net task once, read by the settings listener (a network save then
 // restarts the panel).
 extern std::atomic<bool> s_service_mode;
-// PHY registers 0-31 of the Ethernet PHY, read by the net task about once a second on a board with the port 24 shell;
-// s_phy_ok false while they could not be read (Wi-Fi board, board without the shell, driver not started).  Both
+// PHY registers 0-31 of the Ethernet PHY, read by the net task on request of net::phy_registers() (Z-1024);
+// s_phy_ok false while they could not be read (Wi-Fi board, board without a reader, driver not started).  Both
 // under s_mutex.
 extern uint16_t s_phy_regs[kPhyRegCount];
 extern bool s_phy_ok;
+// The on-demand read (Z-1024): net::phy_registers() takes the next number in s_phy_req_asked (any task), the net task
+// stores the number it answered in s_phy_req_done after publishing the registers (net task only).  SRAM statics.
+extern std::atomic<uint32_t> s_phy_req_asked;
+extern std::atomic<uint32_t> s_phy_req_done;
 // W5500 boards (Z-858): PHYCFGR read by the net task at every link change and on s_phycfg_req (set by
 // net::phy_cfg() from any task, cleared by the net task); value and s_phycfg_ok under s_mutex.
 extern std::atomic<bool> s_phycfg_req;
@@ -298,6 +308,10 @@ bool ap_pause_blocks(uint32_t now, bool ap_client);
 void ap_pause_attempt_started(uint32_t now);
 // New network settings: no pending reconnect, no weak period, an own scan stopped.
 void roam_restart();
+// Run-time switches of net::set_roaming() and net::set_fast_transition() (roam_switch.cpp, every board; since 0.62.0).
+// Any task.
+bool roaming_wanted();
+bool fast_transition_wanted();
 // Wi-Fi setup trial (wifi_trial.cpp, since 0.31.0, contract section 26), net task only: registers its disconnect event
 // (from the station driver's init); true while the trial owns the station (its credentials and DHCP, the AP held, the
 // reconnect not paused by AP clients); lays its credentials and DHCP over the settings copy (load_settings); a

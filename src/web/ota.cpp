@@ -25,6 +25,7 @@
 #include <cstring>
 #include <memory>
 
+#include "core/flash_writes.h"
 #include "app/app_config.h"
 #include "bsp/board.h"
 #include "board_check.h"
@@ -155,6 +156,8 @@ bool receive_image(httpd_req_t *req, UploadSession &session, OtaHandle &ota, uin
       return false;
     }
     received += fill;
+    // Each chunk erases and writes flash: recorded so a product can tell a timing gap caused by it.
+    flash_writes::note("ota", fill);
     session.progress(received, total);
   }
   return true;

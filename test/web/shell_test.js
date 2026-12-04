@@ -901,6 +901,55 @@ const tests = {
     assert.strictEqual(p.doc.querySelector('#access-btn').textContent, 'Wyloguj');
     assert.strictEqual(p.doc.querySelectorAll('#shell-head button').length, 2);
   },
+  // setAccess({setup: true}) marks the root for the setup screen; a later call without it clears the mark.
+  async setup_state_marks_root() {
+    const p = page();
+    await start(p);
+    const root = p.doc.documentElement;
+    run(p, 'setAccess({ passwordSet: false, loggedIn: false, setup: true });');
+    assert.strictEqual(root.hasAttribute('data-shell-setup'), true);
+    run(p, 'setAccess({ passwordSet: true, loggedIn: true, setup: false });');
+    assert.strictEqual(root.hasAttribute('data-shell-setup'), false);
+  },
+  // A caller that omits `setup` gets no setup mark and the header as before.
+  async setup_omitted_unchanged() {
+    const p = page();
+    await start(p);
+    run(p, 'setAccess({ passwordSet: true, loggedIn: true, setup: true });');
+    run(p, 'setAccess({ passwordSet: false, loggedIn: false });');
+    assert.strictEqual(p.doc.documentElement.hasAttribute('data-shell-setup'), false);
+    assert.strictEqual(p.doc.querySelector('#access-btn').textContent, 'Zaloguj się');
+    assert.strictEqual(p.doc.querySelector('#access-state').textContent, 'Tylko podgląd');
+  },
+  // Before the first setAccess() (GET /api/auth not answered yet) the root carries no setup mark.
+  async setup_wait_state_unchanged() {
+    const p = page();
+    await start(p);
+    assert.strictEqual(p.doc.documentElement.hasAttribute('data-shell-setup'), false);
+  },
+  // A setAccess({setup: true}) made before startShell() survives the shell start.
+  async setup_before_start_kept() {
+    const p = page();
+    run(p, 'setAccess({ passwordSet: false, loggedIn: false, setup: true });');
+    await start(p);
+    assert.strictEqual(p.doc.documentElement.hasAttribute('data-shell-setup'), true);
+  },
+  // In the setup state main drops the side navigation margin and the bottom bar padding.
+  setup_css_main_room() {
+    const css = fs.readFileSync(path.join(kRoot, 'web', 'platform.css'), 'utf8');
+    const rule = css.match(/:root\[data-shell-setup\] main \{([^}]*)\}/);
+    assert.ok(rule, 'setup main rule present');
+    assert.strictEqual(rule[1].trim(), 'margin-left: 0; padding-bottom: calc(var(--safe-b) + var(--s5));');
+  },
+  // platform.css hides exactly the navigation, the bottom bar and the access text and button in the setup state.
+  setup_css_hides_shell_parts() {
+    const css = fs.readFileSync(path.join(kRoot, 'web', 'platform.css'), 'utf8');
+    const rule = css.match(/((?::root\[data-shell-setup\] [^,{]+,?\s*)+)\{\s*display: none;\s*\}/);
+    assert.ok(rule, 'setup rule present');
+    const sel = rule[1].split(',').map(x => x.trim()).filter(Boolean);
+    assert.deepStrictEqual(sel, [':root[data-shell-setup] #shell-nav', ':root[data-shell-setup] #shell-bar',
+      ':root[data-shell-setup] #access-state', ':root[data-shell-setup] #access-btn']);
+  },
   // Without a stored choice the theme is dark; the button goes dark → light → auto → dark.
   async theme_dark_by_default() {
     const p = page();

@@ -240,6 +240,7 @@ void page_json(const PageFacts &facts, JsonObject out)
     JsonArray zte = formats.add<JsonArray>();
     zte.add(facts.zte->name);
     zte.add(facts.zte->label);
+    zte.add(facts.zte->topic_text);
   }
   const Routes &r = *facts.routes;
   JsonObject routes = out["routes"].to<JsonObject>();

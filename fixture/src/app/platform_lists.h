@@ -8,7 +8,8 @@
   X(Net, "net", cfg::kTaskNet.priority)                                                                                \
   X(Log, "log", cfg::kTaskLog.priority)                                                                                \
   X(Portal, "portal", cfg::kTaskPortal.priority)                                                                       \
-  X(NotifyHttps, "notify_https", cfg::kTaskNotifyHttps.priority)
+  X(NotifyHttps, "notify_https", cfg::kTaskNotifyHttps.priority)                                                      \
+  X(FlashIo, "flash_io", cfg::kTaskFlashIo.priority)
 
 // X(enumerator, name): supervisor::Stage.  Idle first; Setup, Wifi, NetPortal, Services required.
 #define PLATFORM_STAGES(X)                                                                                             \
@@ -27,7 +28,8 @@
   X(Ota, "ota", Ota)                                                                                                   \
   X(HeapLow, "heap_low", HeapLow)                                                                                      \
   X(OtaRollback, "ota_rollback", Ota)                                                                                  \
-  X(NetUplink, "net_uplink", Other)
+  X(NetUplink, "net_uplink", Other)                                                                                   \
+  X(FlashIo, "flash_io", Other)
 
 // X(enumerator, API id, planned maximum): sockets::Service.  Http, Portal and the two reserve services required.
 #define PLATFORM_SOCKET_SERVICES(X)                                                                                    \
@@ -42,4 +44,6 @@
   X("httpd", cfg::kHttpdStackBytes, true)                                                                              \
   X("loopTask", cfg::kLoopTaskStackBytes, true)                                                                        \
   X(cfg::kTaskPortal.name, cfg::kTaskPortal.stack_bytes, true)                                                         \
-  X(cfg::kTaskNotifyHttps.name, cfg::kTaskNotifyHttps.stack_bytes, true)
+  X(cfg::kTaskNotifyHttps.name, cfg::kTaskNotifyHttps.stack_bytes, true)                                              \
+  X(cfg::kTaskFlashIo.name, cfg::kTaskFlashIo.stack_bytes,                                       \
+    board_model::flash_proxy(board::kSpec.chip, cfg::kPsramStacks))

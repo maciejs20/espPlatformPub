@@ -58,4 +58,10 @@ WifiPsMode WifiPsTracker::applied() const
   return applied_;
 }
 
+// See header.
+bool modem_sleep_wanted(bool power_save_request, bool light_sleep_on)
+{
+  return power_save_request || light_sleep_on;
+}
+
 } // namespace power

@@ -197,12 +197,28 @@ var notifyView = (() => {
       `<select id="notify-mqttFormat" name="${esc(k.mqttFormat)}">${options}</select>`);
   }
 
-  // The MQTT fields: topic prefix, message format (formatField), the one recipient (required when the product
-  // requires one) and the "receiver answers" switch.
+  // The fixed order topic of the MQTT format `format` (third member of its page.mqttFormats entry: zteBridge,
+  // op. 2026-12-01), '' when the format goes under the prefix or the page lists no formats.
+  function fixedTopic(status, format) {
+    const entry = (status.page.mqttFormats || []).find(item => item[0] === format);
+    return entry && typeof entry[2] === 'string' ? entry[2] : '';
+  }
+
+  // A field's markup hidden (`on`) by the hidden attribute of its box.
+  const hiddenIf = (html, on) => (on ? html.replace('<div class="field">', '<div class="field" hidden>') : html);
+
+  // The MQTT fields: topic prefix (hidden and not required for a format with a fixed topic, whose topic shows
+  // read-only and without a name, so it is never sent), message format (formatField), the one recipient (required
+  // when the product requires one) and the "receiver answers" switch.
   function mqttFields(status) {
     const [k, s] = [status.page.keys, status.settings];
-    return field('notify-prefix', 'Prefix', `<input id="notify-prefix" name="${esc(k.prefix)}" maxlength="${
-      LIMITS.prefix}" value="${esc(s[k.prefix])}" required>`) + formatField(status) +
+    const formats = Boolean(k.mqttFormat && Array.isArray(status.page.mqttFormats));
+    const topic = formats ? fixedTopic(status, s[k.mqttFormat]) : '';
+    const fixed = formats ? hiddenIf(field('notify-fixedTopic', 'FixedTopic', '<input id="notify-fixedTopic" ' +
+      `value="${esc(topic)}" readonly>`), !topic) : '';
+    return hiddenIf(field('notify-prefix', 'Prefix', `<input id="notify-prefix" name="${esc(k.prefix)}" maxlength="${
+      LIMITS.prefix}" value="${esc(s[k.prefix])}"${topic ? '' : ' required'}>`), Boolean(topic)) + fixed +
+      formatField(status) +
       field('notify-recipient', 'Recipient', '<input ' +
       `id="notify-recipient" name="${esc(k.recipient)}" maxlength="${LIMITS.recipient}" value="${esc(s[k.recipient])
       }"${status.page.recipientRequired ? ' required' : ''}>`) +
@@ -566,9 +582,9 @@ var notifyView = (() => {
     return null;
   }
 
-  return { channelFields, checkBody, checkResult, chosenChannel, codeOrder, esc, followTest, formBody, hashOfTab,
-    logCard, navCount, pageHtml, pathCard, queueCard, recipientLine, repeatProblem, tabOfHash, tabsHtml, testRefusal,
-    testResult, usesRecipientIds, warningsHtml, windowList, windowsAfter, windowsOf };
+  return { channelFields, checkBody, checkResult, chosenChannel, codeOrder, esc, fixedTopic, followTest, formBody,
+    hashOfTab, logCard, navCount, pageHtml, pathCard, queueCard, recipientLine, repeatProblem, tabOfHash, tabsHtml,
+    testRefusal, testResult, usesRecipientIds, warningsHtml, windowList, windowsAfter, windowsOf };
 })();
 
 if (typeof module !== 'undefined') module.exports = notifyView;

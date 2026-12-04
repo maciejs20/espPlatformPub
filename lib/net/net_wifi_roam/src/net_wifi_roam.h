@@ -67,6 +67,17 @@ uint32_t backoff_ms(uint8_t failures, uint32_t base_ms, uint32_t max_ms);
 // stronger by at least `margin_db`.
 bool roam_worth(int candidate_rssi, int current_rssi, uint8_t margin_db);
 
+// Roaming in effect (since 0.62.0, run-time switch net::set_roaming): only when the product wants it and the station
+// reconnects by its own scan, the compile-time requirement of roaming (a move that fails continues as that reconnect).
+bool roaming_allowed(bool wanted, bool reconnect_by_scan);
+
+// 802.11r fast transition for the next connect (since 0.62.0): ft_enabled goes into the station config only when the
+// product turned it on (net::set_fast_transition), roaming is in effect, the SDK package has 802.11r
+// (CONFIG_ESP_WIFI_11R_SUPPORT) and the network has a password (ESP-IDF supports FT only with a pre-shared key,
+// WPA_KEY_MGMT_FT_PSK).  Whether a move then uses FT is the supplicant's choice: only to an access point of the same
+// mobility domain as the current one (rsn_supp/wpa.c), otherwise a full authentication as before.
+bool fast_transition_for_connect(bool ft_wanted, bool roaming_on, bool sdk_has_11r, bool has_password);
+
 // Streaming choice of the strongest matching access point of a scan: the records are offered one by one (no list).
 class BestPick
 {
@@ -189,6 +200,10 @@ public:
   bool weak() const;
   // Ends the weak period (new settings, a move).
   void reset();
+  // Run-time switch of the policy's `enabled` (since 0.62.0, net::set_roaming); off ends the weak period.
+  void set_enabled(bool on);
+  // The policy's `enabled` in effect.
+  bool enabled() const;
 
 private:
   RoamPolicy p_;

@@ -6,7 +6,7 @@ what differs from the stock package, how to rebuild it bit for bit from this tre
 
 ## 1. What the package is
 
-- Name: `esp32-3.3.8-h-panel.<n>` (current: `esp32-3.3.8-h-panel.6`, `package.json` version `5.5.4+panel.6`).
+- Name: `esp32-3.3.8-h-panel.<n>` (current: `esp32-3.3.8-h-panel.10`, `package.json` version `5.5.4+panel.10`).
 - Published as release assets of a public repository: the URL in `platform_packages` of `[platform_common]` in
   `platformio_common.ini` (tag `sdk-esp32-3.3.8-h-panel.<n>`); tags are immutable, a change gets the next number. The
   README of that repository lists the provenance.
@@ -48,6 +48,10 @@ Changes per release (from `CHANGELOG.md` and the comments of `[platform_common]`
 | panel.4 | esp32s3 | PSRAM, diagnostics and TCP buffers (list B below) |
 | panel.5 | esp32, esp32s3 | no option change (sdkconfig equal to panel.4); ESP-IDF heap task tracking patches (section 2a) |
 | panel.6 | esp32s3 | `CONFIG_HEAP_TASK_TRACKING=y` removed, base value (off) again (section 2a) |
+| panel.7 | esp32, esp32s3 | `CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1536` (base: 1024; section 2b) |
+| panel.8 | esp32, esp32s3 | `CONFIG_ESP_WIFI_11R_SUPPORT=y`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE=y` (section 2c) |
+| panel.9 | esp32 | `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y` (esp32s3 has it from the base; section 2d) |
+| panel.10 | esp32 | `CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y`, `CONFIG_ESP_COREDUMP_STACK_SIZE=1792`, `CONFIG_PM_PROFILING=y` (section 2e) |
 
 - A (panel.1, esp32s3): `CONFIG_COMPILER_OPTIMIZATION_PERF=y` (-O2), `CONFIG_ESP32S3_INSTRUCTION_CACHE_16KB=y`,
   `CONFIG_ESP32S3_DATA_CACHE_32KB=y`, `CONFIG_LCD_RGB_RESTART_IN_VSYNC=n`.
@@ -92,6 +96,59 @@ build: they are upstream fixes and compile to nothing with tracking off, so they
 
 Licence: the patches are ESP-IDF upstream code (Espressif and contributors, authors in each patch header) under the
 Apache License 2.0 of ESP-IDF; they are not covered by this tree's `LICENSE`.
+
+## 2b. Idle task stack (panel.7)
+
+panel.7 is panel.6 with the idle task stack at the ESP-IDF default of 1536 B instead of the 1024 B of the base package,
+on both chips (operator 2026-12-01). An esp32s3 product image on panel.6 stopped with `DebugException` in `IDLE0`
+during a long display repair: the base package sets `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y`, and the watchpoint
+at the end of the idle stack fired. The headroom measured on that device was 156 B for `IDLE0` and 164 B for `IDLE1`.
+The task switch runs on the idle stack on top of the idle hooks (task watchdog, `esp_pm_impl_waiti` with
+`CONFIG_PM_ENABLE` and, on esp32s3, `CONFIG_PM_PROFILING`), so an interrupt at the deepest point of a hook can reach
+the end. The esp32 libraries get the same value: they run the same hooks with `CONFIG_PM_ENABLE`. Cost: 512 B of
+internal RAM per core (1 KB on a dual-core chip).
+
+## 2c. 802.11r and tickless idle (panel.8)
+
+panel.8 is panel.7 with two options on both chips (operator 2026-12-04). Both are inert until a product turns the
+feature on at run time, so an image that calls nothing new behaves as on panel.7.
+
+- `CONFIG_ESP_WIFI_11R_SUPPORT=y` (`esp_wifi/Kconfig:724`): 802.11r Fast BSS Transition in the station supplicant
+  (`CONFIG_IEEE80211R`); its old name `CONFIG_WPA_11R_SUPPORT` follows it in `sdkconfig` (a rename alias, no
+  `sdkconfig.h` define). The supplicant uses FT only when the
+  station config has `ft_enabled`, which the platform sets only after `net::set_fast_transition(true)` (contract
+  section 17). 802.11k/v stay off: a BTM request clears a pinned BSSID.
+- `CONFIG_FREERTOS_USE_TICKLESS_IDLE=y` (`freertos/Kconfig`, depends on `CONFIG_PM_ENABLE`): the condition for
+  automatic light sleep. Without `light_sleep_enable` in `esp_pm_configure` the idle task does not sleep; the platform
+  passes it only after `cpu_clock::set_light_sleep(true)` (contract section 14).
+
+## 2d. Wi-Fi and lwIP allocations in PSRAM on esp32 (panel.9)
+
+panel.9 is panel.8 with `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y` in the esp32 libraries (op. 2026-12-04, Z-1014):
+dynamic Wi-Fi and lwIP buffers try PSRAM first and fall back to internal RAM. On the plain ESP32 board the internal
+heap has about 103 KB free and about 56 KB of it is small allocations, much of them lwIP. The esp32s3 libraries have
+had the option since the base package, so their configuration is the same as in panel.8.
+
+On esp32 the option also changes Kconfig defaults that follow it (the same values the esp32s3 libraries have):
+Wi-Fi TX buffers static (8) instead of dynamic (32) with a TX cache of 16, RX block-ack window 6 -> 16,
+`CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS` 4 -> 0 (no limit), `CONFIG_WIFI_LWIP_ALLOCATION_FROM_SPIRAM_FIRST=y`, and the new
+keys `CONFIG_ESP_WIFI_AMSDU_TX_ENABLED` and `CONFIG_LWIP_WND_SCALE` (both off).
+`build_sdk.sh` lists them as derived keys.
+
+## 2e. PSRAM task stacks on esp32 (panel.10)
+
+panel.10 is panel.9 with three options in the esp32 libraries (op. 2026-12-04, Z-1014); the esp32s3 libraries are the
+same as in panel.9.
+
+- `CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y`: `xTaskCreatePinnedToCoreWithCaps` accepts a PSRAM stack (the esp32s3
+  libraries have it from the base). The flash calls of such a task go through the platform's flash I/O task
+  (`docs/contract.md` section 32), because on esp32 every flash operation disables the cache.
+- `CONFIG_ESP_COREDUMP_STACK_SIZE=1792` (base 0): the core dump writer runs on its own internal stack, so a crash on a
+  PSRAM stack still writes its dump.
+- `CONFIG_PM_PROFILING=y`: time per CPU clock and power mode, as on esp32s3 since panel.4.
+
+The options also set `CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y`, `CONFIG_ESP_COREDUMP_USE_STACK_SIZE=y` and the old
+name `CONFIG_ESP32_CORE_DUMP_STACK_SIZE`; `build_sdk.sh` lists them as derived keys.
 
 ## 3. Prerequisites
 
@@ -147,7 +204,7 @@ archive of the URL once, compares its sha256 with the pin and stops the build on
 installed package skips the download on later builds; a changed URL or sum checks again). By hand:
 
 ```sh
-sha256sum esp32-3.3.8-h-panel.6.zip      # equal to custom_sdk_sha256 of platformio_common.ini
+sha256sum esp32-3.3.8-h-panel.10.zip      # equal to custom_sdk_sha256 of platformio_common.ini
 ```
 
 A rebuilt package is not expected to give the same sum as the published one (archive timestamps, build paths);
@@ -160,7 +217,7 @@ Point the env at your archive and pin its sum, in a `platformio_local.ini` (giti
 ```ini
 [platform_common]
 platform_packages =
-	platformio/framework-arduinoespressif32-libs@file:///path/to/esp32-3.3.8-h-panel.6.zip
+	platformio/framework-arduinoespressif32-libs@file:///path/to/esp32-3.3.8-h-panel.10.zip
 custom_sdk_sha256 = <sha256 of that zip>
 ```
 

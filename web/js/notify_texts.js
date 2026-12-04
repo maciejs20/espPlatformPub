@@ -33,7 +33,7 @@ var NOTIFY_TEXTS = {
   ActiveChannel: 'Kanał', Gateway: 'Bramka', GatewayOk: 'dostępna', GatewayDown: 'bramka niedostępna',
   GatewayPause: 'bramka niedostępna, następna próba {time}', Channel: 'Kanał wysyłki', ChannelMqtt: 'MQTT',
   ChannelSzybkisms: 'szybkisms.pl', ChannelPushover: 'Pushover', Answer: 'Czekaj na odpowiedź odbiorcy',
-  MqttFormat: 'Format wiadomości MQTT',
+  MqttFormat: 'Format wiadomości MQTT', FixedTopic: 'Stały temat wiadomości',
   SzybkismsToken: 'Token API szybkisms.pl', SzybkismsNumber: 'Numer telefonu', SzybkismsType: 'Typ SMS',
   TypePro: 'SMS PRO (z nazwą nadawcy)', TypeEco: 'SMS ECO', TypeTwoWay: 'SMS 2WAY',
   SzybkismsSender: 'Nadawca (SMS PRO)', SzybkismsSandbox: 'Tryb testowy bramki',

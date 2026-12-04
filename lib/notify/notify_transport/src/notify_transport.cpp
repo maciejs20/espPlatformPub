@@ -19,6 +19,10 @@ namespace notify
 namespace
 {
 
+// The generic notification: `<prefix>/notify`, the answer on `<prefix>/notify/result` only with await_answer
+// (sms-alerts.md §Transport).
+constexpr ContractSpec kGeneric = { "/notify", "/notify/result", false, true, &notify_payload };
+
 // Answer errors that are configuration faults of the receiver or of these settings: no retry (sms-alerts.md
 // §Transport; zteBridge answer codes).
 constexpr std::array<std::string_view, 5> kConfigErrors = { "unknownRecipient", "sendDisabled", "invalidOrder",
@@ -82,14 +86,46 @@ std::string notify_payload(const PayloadInput &input)
 // See notify_transport.h.
 const ContractSpec &contract_spec(Contract contract, const ZteFormat *zte)
 {
-  static constexpr ContractSpec kGeneric = { "/notify", "/notify/result", false, &notify_payload };
   return contract == Contract::ZteOrder && zte != nullptr ? *zte->spec : kGeneric;
+}
+
+namespace
+{
+
+// A topic of `spec`: `level` under `prefix` for a prefixed contract, else `level` alone (a fixed topic).
+std::string topic_of(const ContractSpec &spec, std::string_view prefix, const char *level)
+{
+  std::string topic;
+  if (spec.prefixed)
+  {
+    topic = prefix;
+  }
+  topic += level;
+  return topic;
+}
+
+} // namespace
+
+// See notify_transport.h.
+std::string send_topic(const ContractSpec &spec, std::string_view prefix)
+{
+  return topic_of(spec, prefix, spec.send_topic);
 }
 
 // See notify_transport.h.
 std::string answer_topic(const ContractSpec &spec, std::string_view prefix)
 {
-  return std::string(prefix) + spec.answer_topic;
+  return topic_of(spec, prefix, spec.answer_topic);
+}
+
+// See notify_transport.h.
+bool is_answer_topic(std::string_view topic, const ZteFormat *zte)
+{
+  if (zte != nullptr && topic == zte->spec->answer_topic)
+  {
+    return true;
+  }
+  return topic.ends_with(kGeneric.answer_topic);
 }
 
 // See notify_transport.h.
@@ -209,7 +245,7 @@ std::optional<SendResult> Transport::publish(int64_t mono_ms, int64_t wall_ms, b
   if (connected)
   {
     const PayloadInput input{ ref_, name_, message_, wall_ms, faults_max_ };
-    message_id_ = port.publish(std::string(prefix) + spec_->send_topic, spec_->payload(input));
+    message_id_ = port.publish(send_topic(*spec_, prefix), spec_->payload(input));
   }
   else
   {

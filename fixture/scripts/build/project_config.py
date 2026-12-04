@@ -68,10 +68,17 @@ FLASH_MAP_ALLOWED = {
     "src/core/supervisor/ota.cpp": "image check at boot (setup) and confirmation in the app loop",
     "src/core/supervisor/coredump.cpp": "core dump read at boot (setup) and erased from the httpd task",
 }
+# Fixture files allowed to call the flash driver directly (check_targets.py check_flash_direct), with their context.
+FLASH_DIRECT_ALLOWED = {
+    "fixture/src/core/board_status.cpp": "flash size read once in setup() (loopTask, internal stack)",
+}
 TCP_CONNECT_ALLOWED = {}
 BOARD_NAME_ALLOWED = {
     "fixture/src/bsp/board.h": "the fixture's only board, chosen here instead of by build flags",
 }
+# Optional product exceptions of the environment rule (contract section 11, since 0.57.0): check_targets.py
+# ENV_LITERAL_ALLOWED ("path:literal" -> why) and scan_release.py RELEASE_PATTERN_ALLOWED ("kind:value" -> why).
+# The fixture holds no operator environment, so it sets neither.
 
 # Per-library coverage baseline of coverage.sh --ratchet (relative to the project root; X-01, since 0.9.29).
 COVERAGE_BASELINE = "test/coverage_baseline.json"

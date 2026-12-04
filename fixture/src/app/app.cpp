@@ -9,6 +9,7 @@
 #include "core/board_status.h"
 #include "core/config_store.h"
 #include "core/cpu_load.h"
+#include "core/flash_io.h"
 #include "core/fs/fs.h"
 #include "core/log.h"
 #include "core/mem_registry.h"
@@ -34,6 +35,11 @@ void setup()
   applog::init();
   board_status::init();
   supervisor::early_init();
+  // Before the first task with a PSRAM stack (logcon, started by start_console).
+  if (flash_io::start(supervisor::Task::FlashIo, supervisor::RestartReason::FlashIo) && flash_io::kNeeded)
+  {
+    supervisor::expect_task(supervisor::Task::FlashIo);
+  }
   applog::start_console();
   config_store::init(supervisor::settings_defaults());
   core_fs::init();

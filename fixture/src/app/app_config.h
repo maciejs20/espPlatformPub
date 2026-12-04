@@ -35,6 +35,13 @@ constexpr TaskSpec kTaskPortal{"portal", 5 * 1024, 1, 0, false};
 // The HTTPS task of the notification channels (src/notify/notify_https_task.cpp): the source's 8 KB, internal stack
 // (TLS opens TCP); priority 1, core 0 beside the portal client.
 constexpr TaskSpec kTaskNotifyHttps{"notify_https", 8 * 1024, 1, 0, false};
+// The flash I/O task (core/flash_io, since 0.63.0): runs the flash calls of PSRAM-stack tasks on a plain ESP32; 3 KB
+// internal stack (the ESP-IDF flash driver plus the partition layer), priority above the PSRAM-stack tasks it serves,
+// core 0.  Started only where board_model::flash_proxy() holds; the fixture (ESP32-S3) never starts it.
+constexpr TaskSpec kTaskFlashIo{"flash_io", 3 * 1024, 4, 0, false};
+// Longest wait of a caller for its flash call: one 4 KB sector erase takes up to about 400 ms on the flash chips in
+// use, with the queue and a busy task 2 s; below kWdtTimeoutMs (compile check in core/flash_io.cpp).
+constexpr uint32_t kFlashIoTimeoutMs = 2000;
 constexpr uint32_t kHttpdStackBytes = 8 * 1024;
 constexpr uint32_t kLoopTaskStackBytes = 8 * 1024;
 constexpr bool kHttpdStackInPsram = false;

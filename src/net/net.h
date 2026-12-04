@@ -205,9 +205,10 @@ void wifi_trial_stored(bool ok);
 bool start();
 // Copy of the latest snapshot; an empty Status (read = false) when the lock is busy.  Any task.
 Status status();
-// Copies the Ethernet PHY registers 0-31 the net task read last into `out`; false on a board without Ethernet or
-// without the port 24 shell (its only reader: no periodic reads there, Z-724), before the driver started, after a
-// failed read or when the lock is busy.  Any task.
+// Asks the net task to read the Ethernet PHY registers 0-31 now and copies them into `out` (Z-1024); blocks the caller
+// up to about two net task periods plus 100 ms.  false on a board without clause-22 PHY registers or whose product
+// has no reader (kPhyPeriodicRead false), before the driver started, after a failed read, when the net task did not
+// answer in time or when the lock is busy.  Any task but the net task.
 bool phy_registers(uint16_t (&out)[kPhyRegCount]);
 // Copies the W5500 PHYCFGR value the net task read last (at every link change and on request) into `out` and asks the
 // net task to read it again at its next snapshot (about 1 s); false on other boards, before the first read, after a
@@ -232,6 +233,19 @@ void shutdown();
 // applies a change within one net task period and again after the interface restarts; the mode in
 // effect is Status::power_save.
 void set_power_save(bool on);
+
+// Roaming of the Wi-Fi station at run time (contract section 17, since 0.62.0): starts at cfg::kWifiRoamEnabled.
+// Returns false and changes nothing for `on` without cfg::kWifiReconnectByScan (the compile-time requirement of
+// roaming); true otherwise.  Any task (stores an atomic, never blocks); the net task follows it within one period: off
+// stops roam scans and ends a weak period, a running scan still ends.  A board without Wi-Fi stores it, nothing reads
+// it.
+bool set_roaming(bool on);
+
+// 802.11r fast transition of the station (contract section 17, since 0.62.0): default off.  On: the next connect
+// (reconnect, move, new settings) sets ft_enabled in the station configuration while roaming is on, the network has a
+// password and the SDK package has CONFIG_ESP_WIFI_11R_SUPPORT (esp32-3.3.8-h-panel.8).  A connection in progress
+// keeps its mode until the next connect.  Any task (stores an atomic, never blocks).
+void set_fast_transition(bool on);
 
 // Wi-Fi transmit power limit requested by the product in 0.25 dBm units (contract section 28, since 0.37.0):
 // 0 = no limit (default), else 8..84 (esp_wifi_set_max_tx_power range); other values are ignored.  Any task (stores

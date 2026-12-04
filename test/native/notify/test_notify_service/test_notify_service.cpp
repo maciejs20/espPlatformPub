@@ -109,7 +109,7 @@ void test_step_logs_and_delivers()
   s_port.ack_all = true;
   const SendResult result = deliver(service, "\"ok\":true");
   TEST_ASSERT_TRUE(result.outcome == Outcome::Sent);
-  TEST_ASSERT_EQUAL_STRING("gw/sms/send", s_port.published[0].first.c_str());
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/send", s_port.published[0].first.c_str());
   doc = status_doc(service, settings);
   TEST_ASSERT_EQUAL_STRING("sent", doc["log"][0]["outcome"]);
   TEST_ASSERT_EQUAL_STRING(ref_of(0).c_str(), doc["log"][0]["ref"]);
@@ -422,7 +422,7 @@ void test_status_shape()
                            "\"queue\":[],\"log\":[]}",
                            status(service, settings, true, false).c_str());
   TEST_ASSERT_EQUAL_UINT32(1, service.warning_count(settings, true, false));
-  TEST_ASSERT_EQUAL_STRING("/sms/sent", contract_spec(settings.contract, &kZteFormat).answer_topic);
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/sent", contract_spec(settings.contract, &kZteFormat).answer_topic);
   TEST_ASSERT_EQUAL_STRING("/notify/result", contract_spec(defaults(kServiceB).contract, &kZteFormat).answer_topic);
 }
 

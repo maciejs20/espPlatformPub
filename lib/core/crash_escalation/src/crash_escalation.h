@@ -145,6 +145,36 @@ Subsystem subsystem_of_restart(Restart r);
 // downloaded keeps its checksum, so it does not name the task of a later crash).
 bool dump_is_new(bool present, std::uint32_t crc, std::uint32_t last_crc);
 
+// Images seen on this device under this product: the app ELF SHA-256 prefixes (hex, kShaLen
+// characters as ESP-IDF keeps them, CONFIG_APP_RETRIEVE_LEN_ELF_SHA = 9) of the last kSeenImages images that booted,
+// newest first.  Stored as one NVS blob by the supervisor; trivially copyable.
+inline constexpr std::size_t kShaLen = 9;
+inline constexpr std::size_t kSeenImages = 4;
+struct SeenImages
+{
+  char sha[kSeenImages][kShaLen + 1];
+  std::uint8_t count;
+};
+
+// True when `list` is usable as read from storage: count at most kSeenImages, every used entry 1..kShaLen characters
+// and terminated, the unused ones empty.
+bool seen_images_valid(const SeenImages &list);
+
+// Puts `sha` (cut to kShaLen characters) first in `list`, removes an older copy of it and drops the oldest entry
+// beyond kSeenImages.  Returns true when `list` changed (the caller writes it only then); an empty or nullptr `sha`
+// changes nothing.
+bool seen_images_add(SeenImages &list, const char *sha);
+
+// A core dump written by an image that never ran on this device under this product: `dump_sha` is neither the
+// running image's `own_sha` nor in `seen` (both compared over their common length).  False when `dump_sha` is
+// unknown (nullptr or empty) or `seen` is nullptr (list unreadable): unknown is not foreign.  The same product's
+// previous version after an OTA update and an image rolled back after its crash are in `seen`, so not foreign.
+bool dump_is_foreign(const char *dump_sha, const char *own_sha, const SeenImages *seen);
+
+// True when `sha` is a usable app SHA: not nullptr, not empty, every character a hex digit.  An all-zero summary
+// field (the IDF summary of an older-format dump) reads as an empty string, so it is not usable.
+bool sha_usable(const char *sha);
+
 // Name of the task that crashed: after a task watchdog reset the name its interrupt caught (`wdt_name`), after any
 // other crash the task of a new core dump; "" when unknown.  Never nullptr.
 const char *pick_culprit(bool task_watchdog, const char *wdt_name, bool dump_new, const char *dump_task);

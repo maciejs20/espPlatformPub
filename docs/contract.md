@@ -7,12 +7,15 @@ line: first tag `v0.9.0` (op. 2026-11-01); changes of each version: `CHANGELOG.m
 
 ## 1. Toolchain and build
 
-- Platform `pioarduino 55.03.38` (Arduino 3.3.8, ESP-IDF 5.5.4), SDK package `esp32-3.3.8-h-panel.6`
+- Platform `pioarduino 55.03.38` (Arduino 3.3.8, ESP-IDF 5.5.4), SDK package `esp32-3.3.8-h-panel.10`
   (`maciejs20/idf-sdk-openclu`; since `.3` built with IP forwarding off, so a client of the configuration AP cannot
   reach the station network; since `.4` on esp32s3 `CONFIG_PM_PROFILING`, mbedTLS allocations in PSRAM,
   `CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY` (`EXT_RAM_BSS_ATTR`) and TCP window / send buffer 11520 / 11488 B;
   `.6` turns heap task tracking off again: with it on, `.4` hung every image and `.5` still deadlocked in the tracking
-  lock, so `heap_caps_get_per_task_info` returns no data), `-std=gnu++2b`.
+  lock, so `heap_caps_get_per_task_info` returns no data;
+  `.7` raises the idle task stack on both chips from 1024 to 1536 B, 512 B more internal RAM per core; `.8` adds
+  802.11r and tickless idle; `.9` Wi-Fi and lwIP allocations in PSRAM on esp32; `.10` PSRAM task stacks, a 1792 B core
+  dump stack and PM profiling on esp32, esp32s3 unchanged, section 32), `-std=gnu++2b`.
   On a share with a foreign owner the product adds `safe.directory` for
   `platform/` too: `copy_bins.py` reads the submodule's commit. The tree holds both lines in `platformio_common.ini`; the product reads
   them as `platform = ${platform_common.platform}`, `platform_packages = ${platform_common.platform_packages}` and takes
@@ -84,8 +87,10 @@ line: first tag `v0.9.0` (op. 2026-11-01); changes of each version: `CHANGELOG.m
 - No operator environment in sources or images (since 0.9.21, op. 2026-11-02): `check_targets.py` rejects in the
   product's and the tree's `src/`, `lib/` (third-party code left out) and `web/` an `#include` of `app/secrets.h`, a
   private IPv4 literal (RFC 1918, except the configuration AP subnet and range texts with a prefix length) and a home
-  network host name (`.lan.` label, `.lan` / `.local` suffix; DNS-SD service names allowed); exceptions only in its
-  `_ENV_LITERAL_ALLOWED`. Before a release the product runs `python3 platform/scripts/build/scan_release.py --all bin`
+  network host name (`.lan.` label, `.lan` / `.local` suffix; DNS-SD service names allowed); exceptions of the tree's
+  files in its `_ENV_LITERAL_ALLOWED`, exceptions of the product's files (since 0.57.0, opt-in) in the optional
+  `ENV_LITERAL_ALLOWED` of the product's `project_config.py` (section 11). Before a release the product runs
+  `python3 platform/scripts/build/scan_release.py --all bin`
   (or named version dirs): it scans `firmware.bin` and `assets.bin` (since 0.9.24 `firmware.elf` only with `--elf`: the ELF is not part of a
   public release, op. 2026-11-05) for the same
   patterns, every value of the local deny-list (`--denylist <file>` or `ESP_RELEASE_DENYLIST`, else
@@ -93,7 +98,9 @@ line: first tag `v0.9.0` (op. 2026-11-01); changes of each version: `CHANGELOG.m
   missing = exit 2), the
   `#define` strings of the gitignored `src/app/secrets.h` and the build machine's host and user name; since 0.9.24 an
   optional committed `release_scan_allow.txt` in the product root lists literals the image must keep (one per line, `#`
-  at the line start = comment): a listed value inside such a literal at the end of a string is not a finding; 0 findings is the release condition. Log `/tmp/<product dir>-scan-release.log`.
+  at the line start = comment): a listed value inside such a literal at the end of a string is not a finding; since
+  0.57.0 the optional `RELEASE_PATTERN_ALLOWED` of the product's `project_config.py` (section 11) exempts pattern
+  findings; 0 findings is the release condition. Log `/tmp/<product dir>-scan-release.log`.
 - Neutral source paths (since 0.9.23): every firmware env's `extra_scripts` holds
   `pre:platform/scripts/build/prefix_map.py`; it maps the project, build workspace and PlatformIO core dirs (taken
   from the env at build time) with `-ffile-prefix-map` and `-fmacro-prefix-map` for every compile unit, so no
@@ -107,6 +114,11 @@ line: first tag `v0.9.0` (op. 2026-11-01); changes of each version: `CHANGELOG.m
   caller sets none. The product's own build and test scripts source the helper (a product with an
   own copy of such a helper replaces it at its next platform bump). `~/.platformio` stays the IDE's. The first run
   downloads the packages (several GB) into `<home>/core`.
+- Build tiers (since 0.61.0): an env of a product's `board.ini` may carry `custom_build_tier = 1|2|3` (own or
+  inherited through `extends`; no key = tier 1). `build_all.sh --tier N` builds only the envs with tier <= N and prints
+  `SKIP <env> tier <t> > <N>` for each other one; without `--tier` every env builds. A value other than 1, 2, 3 in the
+  key stops the script with exit 2 and names the env. `build_all.sh --list` (also with `--tier`) prints the selection
+  and exits 0 without building.
 - Wi-Fi link gate (since 0.37.2): after each env's build `build_all.sh` runs `scripts/build/check_wifi_link.py <env>
   <firmware.elf>`; an env whose board has the feature `wifi` off fails when the image's symbol table holds `WiFi` or
   `esp_wifi_init` (the Wi-Fi driver, about 400 KB). Files every board builds keep every Wi-Fi call under
@@ -434,6 +446,13 @@ bool volatile_unbound();
 void net_task_wait(uint32_t period_ms);                    // vTaskDelay, or a wait that runs posted work
 ```
 
+`kPhyPeriodicRead` (name kept since 0.62.1, Z-1024): true when the product reads the Ethernet PHY registers through
+`net::phy_registers()`. Since 0.62.1 nothing reads them periodically: `phy_registers()` asks the net task for one read
+of the 32 registers and blocks the caller up to `2 * cfg::kNetTaskPeriodMs + 100` ms (any task but the net task); a
+register the EMAC refuses while the esp_eth link check holds the MDIO bus is read once more after 2 ms. With the
+constant false, or on a board without clause-22 registers, `phy_registers()` returns false at once and the request
+path is not linked. The registers are still read and logged once per link change on every RMII board.
+
 The product may implement them in its own `.cpp` of the net task, reading `net/internal/state.h`. That header is
 extension API for this use: `update_snapshot()`, `apply_ip_config()`, `wake_net_task()`, `s_up`, `s_mutex`,
 `s_ctx.cfg`, and `link::find()` of `net/link/link.h`, as the first product's `net/volatile_bind.cpp` uses them. Net task only,
@@ -547,7 +566,7 @@ task, 1000 in the source) and `kNotifyLockWaitMs` (`uint32_t`, the wait for the 
 `notify/notify_https_product.h` (since 0.43.0, section 31): `kTaskNotifyHttps` (`TaskSpec`, internal stack, source
 8 KB), `kNotifyHttpsStepMs` (`uint32_t`, longest wait of one client call, 3000 in the source; with the 1 s slice and
 2 s of TLS work below `kWdtTimeoutMs`) and `kNotifyHttpsConnectMs` (`uint32_t`, connect and handshake limit, 10000 in
-the source, above the step). `kFsDirs` lists the directories created at mount. The compiler names a missing one.
+the source, above the step). Since 0.63.0 `kTaskFlashIo` (`TaskSpec`) and `kFlashIoTimeoutMs` (`uint32_t`), section 32. `kFsDirs` lists the directories created at mount. The compiler names a missing one.
 
 Crash retry (since 0.10.5, op. 2026-11-10): a boot on which the crash escalation left anything out (level not
 `Normal`) restarts by itself with `RestartReason::CrashRetry` after 30 min of uptime, at every level, Rescue included;
@@ -556,6 +575,25 @@ the restart is not counted as a crash and the counters were already cleared by t
 (`supervisor::internal::kCrashRetryDelayMs`), not a product constant; it is asserted longer than
 `kCrashStreakResetAfterMs`. The status object `device.safe_mode` (`supervisor::fill_safe_mode()`) carries
 `retry_in_s`: whole seconds until that restart, 0 when none is pending.
+
+Foreign core dump (since 0.60.0, openClu Z-997): `bool supervisor::coredump_foreign()`, next to
+`supervisor::coredump_info()`, is true when a core dump is present and the app ELF SHA-256 in its summary belongs to
+no image that has run on this device under this product. At every boot `early_init()` reads the list of the last 4
+images seen (NVS namespace `plat_img`, blob `seen`, ELF SHA prefixes of `CONFIG_APP_RETRIEVE_LEN_ELF_SHA` = 9 hex
+characters, newest first), decides, then adds the running image; the list is written only when it changes. The dump
+SHA is compared with the running image and every listed one over their common length
+(`crash_escalation::dump_is_foreign()`). Not foreign: a dump of the same product's previous version after an OTA
+update, and a dump of a new image that crashed and was rolled back (both booted here, so both are listed). Foreign: a
+dump of the other product or of a factory demo. The list belongs to the product named in `plat_id` at that boot
+(read before `product_switch::check()`); with another product's id or none it counts as empty and is replaced by the
+running image. When `esp_core_dump_get_summary()` refuses the dump (since 0.60.2; e.g. format 0x0100 of a factory
+demo, 20-byte header without `chip_rev`), the boot logs the reason as a warning and takes the SHA from the dump's
+ELF note `ESP_CORE_DUMP_INFO` (type 8266, descriptor: version word, then the SHA as a hex string), read from the
+partition in reads of at most 76 bytes (`core_dump_note::app_sha()`, `lib/core/core_dump_note`). The same fallback runs when the summary succeeds but gives an empty or non-hex SHA (since 0.61.1: the IDF summary
+assumes a 24-byte header and misreads an older-format dump). Unknown is not
+foreign: an unreadable `plat_id`, or a dump whose summary and note both give no SHA, gives false. Fixed at start, read from any
+task; false after `coredump_erase()`. The crash-loop escalation counts crashes by reset reason; the dump only names the
+culprit task, and a foreign dump names none.
 
 `kTaskPortal.psram_stack` stays `false` (a compile-time check since 0.9.14): the portal task opens TCP connections, and
 with lwIP core locking a `connect()` on a PSRAM stack aborts in `lwip_hook_tcp_isn`.
@@ -658,6 +696,24 @@ device's answer. `flash.py --switch` sends the query `switch=1` of section 4.2 (
 
 `check_targets.py` runs in the product's and in the fixture's configuration and includes `check_platform_clean.py`.
 
+Optional exceptions of the environment rule (since 0.57.0, opt-in; section 1, "No operator environment"): the tree
+holds the mechanism only, every literal and path of an exception stays in the product's repository.
+
+- `ENV_LITERAL_ALLOWED`: dict `"<path>:<literal>" -> "<why>"` for `check_targets.py`. The path is relative to the
+  product root and names a file of the product, never one below `platform/` (the tree's own exceptions stay in
+  `_ENV_LITERAL_ALLOWED`); the literal is the value as the check reports it (`app/secrets.h` for a secrets include, the
+  address, the host name). Errors: not a dict, a key without `path:literal` form, a `platform/` path, an empty why
+  text, and a stale entry that exempts no finding any more; an entry of an absent file that git ignores (e.g.
+  `src/app/secrets.h` in a fresh clone) is not stale.
+- `RELEASE_PATTERN_ALLOWED`: dict `"<kind>:<value>" -> "<why>"` for `scan_release.py`; kind `private address`,
+  `home host` or `secrets include`, value as found in the image. It exempts only pattern findings of that kind and
+  exact value; deny-list values (those go into `release_scan_allow.txt`), absolute paths, NAS metadata, the build
+  machine tokens and the `--public` checks are never exempted, and with `--public` the table is not used at all. A
+  malformed table stops the scan with exit 2; an entry that exempts nothing in the files of the run is a finding
+  (`stale exception`), so a run over sets that lack the value reports it.
+
+Both tables are absent in the fixture; a product without them gets the rule unchanged.
+
 ## 12. Page shell and style sheet: `web/platform.css`, `web/js/shell.js`
 
 Since 0.10.0 (op. 2026-11-07, `docs/mobile-ui.md` §7 Ownership) espPlatform owns the look and the shell of the device
@@ -742,7 +798,9 @@ defineSections(list, hooks)    // once while the scripts load; list [{id, label,
                                //   shown, advanced, group}]
 refreshSections()              // re-reads every shown(); leaves a section no longer shown; Promise<bool>
 route()                        // shows the section of the address hash; called on hashchange; Promise<bool>
-setAccess({passwordSet, loggedIn}) // after every login check; header text, button, html.logged-in
+setAccess({passwordSet, loggedIn, setup}) // after every login check; header text, button, html.logged-in;
+                               //   optional `setup` true (0.60.0): html[data-shell-setup] hides #shell-nav,
+                               //   #shell-bar, #access-state, #access-btn during first-run setup; omitted = as before
 openSheet({title, body, actions, onAction}) // bottom sheet; Promise of the chosen action id or null
 closeSheet()                   // closes the open sheet (its promise resolves null)
 searchField(id, onInput)       // .search element
@@ -1103,6 +1161,18 @@ files stay where they are) and the marker reader no longer takes the vendor-name
   (`esp_hw_support/port/esp32/rtc_clk.c:605-607`) and the Wi-Fi lock holds 240 MHz while the radio is awake
   (`esp_pm/pm_impl.c:475-479`, `esp_wifi/src/wifi_init.c:472`).
 - `getCpuFrequencyMhz` is the clock of the moment; under `Auto` it is not a mode.
+- Automatic light sleep (optional, since 0.62.0): `cpu_clock::set_light_sleep(bool)`, default off; `true` when
+  accepted. On: `esp_pm_configure` with `light_sleep_enable` and the clock range in effect (the last accepted mode,
+  else the start-up clock on both ends, so the switch alone never changes the clock); `set()` keeps the switch. While
+  on, the net task keeps the station in modem sleep (`WIFI_PS_MIN_MODEM`), which light sleep needs; the configuration
+  AP still keeps the radio awake. `cpu_clock::light_sleep()` reads the switch.
+  - Refused (`false`, logged, nothing changes) on a board with an Ethernet interface (`board::kNetOffer.eth`): the
+    RMII EMAC holds an APB power management lock while it runs (`esp_eth/src/mac/esp_eth_mac_esp.c:715`), so the chip
+    never sleeps; a W5500 board is not checked, so it is refused too. Also refused on a package without
+    `CONFIG_FREERTOS_USE_TICKLESS_IDLE` (`esp_pm_configure` answers `NOT_SUPPORTED`); `esp32-3.3.8-h-panel.8` has it.
+  - Not tested on hardware. A sleeping chip answers network requests up to one DTIM interval later, and a peripheral
+    that needs a clock (UART, LEDC, RMT, an RGB display) needs its own power management lock; the product decides
+    whether its board can sleep.
 - The time spent at each clock since boot is in the `"clock"` object of the CPU load reply (section 18, since
   0.17.0).
 
@@ -1267,9 +1337,24 @@ not below `kWifiRoamMinIntervalMs`; link loss restart 0 or not below `kWifiRetry
 - Logs: a periodic roam scan, the first reconnect scan of a series, the access points found and the strongest, "no
   access point found" once per series, a roam scan, a move, "no better access point" once per weak period.
 - 802.11k/v (`rm_enabled`, `btm_enabled`) are not used: package `esp32-3.3.8-h-panel.3` is built without
-  `CONFIG_ESP_WIFI_11KV_SUPPORT` / `CONFIG_WPA_11KV_SUPPORT` (and without MBO, 11r and the ESP-IDF roaming app).
-- Decisions live in `lib/net/net_wifi_roam` (native tests `test_net_wifi_roam`); the driver calls in
-  `net/link/wifi_roam.cpp`, built with the feature `wifi`, net task only.
+  `CONFIG_ESP_WIFI_11KV_SUPPORT` / `CONFIG_WPA_11KV_SUPPORT` (and without MBO, 11r and the ESP-IDF roaming app); since
+  `esp32-3.3.8-h-panel.8` with 11r (above), still without 11k/v, MBO and the roaming app.
+- Run-time switch (since 0.62.0): `net::set_roaming(bool)` turns roaming on or off while running; it starts at
+  `kWifiRoamEnabled`, so a product that never calls it keeps that value. `true` refused (returns `false`, nothing
+  changes) without `kWifiReconnectByScan`. The net task follows within one period; off stops the roam scans and ends
+  a weak period, a running roam scan still ends.
+- 802.11r fast transition (since 0.62.0): `net::set_fast_transition(bool)`, default off. On, the next connect
+  (reconnect, move, new settings) sets `ft_enabled` in the station config when roaming is on, the network has a password
+  (ESP-IDF supports FT only with a pre-shared key) and the package has `CONFIG_ESP_WIFI_11R_SUPPORT`
+  (`esp32-3.3.8-h-panel.8`); the connection in progress keeps its mode until then. With `ft_enabled` the station
+  joins an access point that offers FT-PSK by FT-PSK; a move then stays the same call sequence (Arduino's disconnect,
+  the BSSID and channel, connect), and the supplicant authenticates by FT only towards an access point of the same
+  mobility domain as the last connection (`wpa_supplicant/src/rsn_supp/wpa.c`), otherwise by a full authentication as
+  before; the own disconnect (reason 8) keeps the FT keys (`esp_wpa_main.c`). This is the order ESP-IDF's own BSS
+  transition uses (`esp_common.c`, `wpa_supplicant_connect`). 802.11k/v stay off: a BTM request clears a pinned
+  BSSID. Not tested on hardware (needs access points with 802.11r).
+- Decisions live in `lib/net/net_wifi_roam` (native tests `test_net_wifi_roam`, `test_net_wifi_roam_switch`); the driver
+  calls in `net/link/wifi_roam.cpp`, built with the feature `wifi`, net task only.
 
 ## 18. CPU load sampler (since 0.9.9)
 
@@ -1932,15 +2017,19 @@ The policy of fault notifications (`sms-alerts.md` §Policy, §Aggregation) as a
 
 `lib/notify/notify_transport` (needs `notify_policy`, `core_text`; one owner task, not thread-safe):
 
-- The contract is data: `ContractSpec { send_topic, answer_topic, answer_always, payload }`;
+- The contract is data: `ContractSpec { send_topic, answer_topic, answer_always, prefixed, payload }`;
   `contract_spec(contract)` returns the spec of a contract (since 0.49.0 a function of the value; the template
   `contract_spec<Contract>()` is gone, both payload functions are linked). `Transport(ref_slug, faults_max)`;
   `start(spec, message, name, await_answer)` takes the spec of `Settings::contract` for that message. Generic:
   `<prefix>/notify`, answer on `<prefix>/notify/result` only with `await_answer`, payload exactly `{ref, name, kind,
   severity, to, text, faults, more, ts}` (`kind` fault, recovery or test; `severity` '' for a test; `to` '' without a
   recipient; at most `faults_max` faults `{code, severity, text, source, since}`, `more` the rest; times ISO UTC).
-  zteBridge order: `<prefix>/sms/send`, payload exactly `{to, text, ref}`, the answer on `<prefix>/sms/sent` always
-  awaited. `answer_topic(spec, prefix)` is the runtime's subscription.
+  zteBridge order (since 0.59.0, op. 2026-12-01): the fixed topic `/internet/mc889/sms/send`, payload exactly
+  `{to, text, ref}`, the answer on the fixed `/internet/mc889/sms/sent` always awaited; the prefix setting does not
+  apply to it (`prefixed` false; before 0.59.0 `<prefix>/sms/send` and `<prefix>/sms/sent`). `send_topic(spec,
+  prefix)` is the publish topic, `answer_topic(spec, prefix)` the runtime's subscription. `is_answer_topic(topic,
+  zte)` tells whether an incoming message is a notifier answer (a topic ending in `/notify/result`, or the fixed
+  zteBridge answer topic with `zte`); constants only, any task.
 - `ref` = `<ref_slug>-<epoch ms>-<n>`, at most 64 characters, new for every attempt.
 - MQTT format setting (since 0.49.0): `Settings::contract` chooses the contract at send time and the answer topic
   `answer_topic(out, cap)` follows it (the product resubscribes on a new `settings_generation()`); `Config::contract`
@@ -2034,6 +2123,9 @@ valid). It needs the three `cfg` constants of section 8.
 - `notify::on_answer(payload)` for messages of the answer topic; `answer_topic(out, cap)` is that topic (subscribe
   on every connect before any send; 0 = none, only with `await_answer` or a contract that always answers, -1 too
   small or busy); `settings_generation()` changes with every save (reconnect when the topic changed).
+  `answer_message(topic)` (since 0.59.0, any task, also the MQTT event handler) tells whether a message is a notifier
+  answer; a product that routes incoming messages to its own inputs (for example by topic suffix) asks it first and
+  hands such messages to the notifier, otherwise a zteBridge answer on `/internet/mc889/sms/sent` never reaches it.
 - Health hook: `warning_count()` and `warnings_json(JsonArray)` for the product's `/health/ready` and badge; never a
   notification.
 - `add_listener(void (*)())` (at most 4) is called in httpd after a saved settings change.
@@ -2214,7 +2306,8 @@ message. One behaviour for every product; there is no `Config` switch.
 
 A user setting replaces the fixed product contract: the general card of the page has the select „Format wiadomości
 MQTT” among the MQTT fields with „Ogólny (<prefix>/notify)” (`generic`) and „zteBridge (<prefix>/sms/send)”
-(`zte`); help key `MqttFormat`, texts `notifyMqttFormat`, `notifyMqttFormatGeneric`, `notifyMqttFormatZte`.
+(`zte`; since 0.59.0 „zteBridge (/internet/mc889/sms/send)”, a fixed topic); help key `MqttFormat`, texts
+`notifyMqttFormat`, `notifyMqttFormatGeneric`, `notifyMqttFormatZte`.
 
 - `Settings::contract` (`Contract`); `defaults(config)` gives `Config::contract`.
 - `Keys` has 10 members; `mqtt_format` is the last one. A product adds its key name when it pins 0.49.0 (checked by
@@ -2242,7 +2335,10 @@ setting are linked only into a private build.
   an unknown key; `load_stored` reports a stored format value once through `refused` (the runtime logs it) and keeps
   the generic contract; `replace` drops it from a backup.
 - With `Config::zte`: unchanged behaviour; the page member gains `mqttFormats` `[["generic", "Ogólny
-  (<prefix>/notify)"], ["zte", "zteBridge (<prefix>/sms/send)"]]`, which the page uses for the select (the page
+  (<prefix>/notify)"], ["zte", "zteBridge (/internet/mc889/sms/send)", "/internet/mc889/sms/send"]]` (the third
+  member since 0.59.0: the fixed topic; with that format chosen the page hides the prefix field, keeps its value in
+  the saved body and shows the topic read-only as „Stały temat wiadomości”, help key `FixedTopic`), which the page
+  uses for the select (the page
   scripts hold no zteBridge text; `notifyMqttFormatGeneric` and `notifyMqttFormatZte` are gone). A refused format
   value answers `ZteFormat::refusal` (`save_reply(outcome, windows, zte)`); `refusal_text(Field::MqttFormat)` gives
   the unknown-field text.
@@ -2253,3 +2349,51 @@ setting are linked only into a private build.
 - `keys_valid` is unchanged: the product keeps its format key name (read only to report a stored value).
 - `scan_release.py --public` refuses `/sms/send` and `/sms/sent` in the direct strings of `firmware.bin` (finding
   kind `zteBridge marker`).
+
+## 32. Flash I/O task: PSRAM task stacks on a plain ESP32 (since 0.63.0, op. 2026-12-04, Z-1014)
+
+On a plain ESP32 every flash operation, reads included, disables the cache, and ESP-IDF asserts when the calling
+task's stack is in PSRAM (`spi_flash/cache_utils.c:127`; `esp_flash_read` reaches it through `start()` at
+`esp_flash_api.c:972`). The ESP32-S3 SDK runs code from PSRAM and never disables the cache
+(`SPI_FLASH_CACHE_NO_DISABLE`). LittleFS and NVS reach flash only through `esp_partition_read`,
+`esp_partition_read_raw`, `esp_partition_write`, `esp_partition_write_raw` and `esp_partition_erase_range` (`nm -u` of
+`libjoltwallet__littlefs.a` and `libnvs_flash.a` of panel.10). The tree wraps these five at link time
+(`src/core/flash_io`): a call from a PSRAM stack on a board that needs it is run by the flash I/O task (internal
+stack) while the caller waits; any other call runs at once. The caller's buffer is passed as is: ESP-IDF copies a
+buffer outside internal RAM through its own bounce buffer (`esp_flash_api.c:946-994` reads, `:1117-1145` writes).
+
+- Need: `flash_io::kNeeded` = `board_model::flash_proxy(board::kSpec.chip, cfg::kPsramStacks)` (`lib/core/board_base`):
+  plain ESP32 and any PSRAM stack. False on ESP32-S3: the wrappers pass every call on and no task starts.
+- Route (`lib/core/core_flash_route`, native tests): Direct without the need or from an internal stack; from a PSRAM
+  stack Refuse (`ESP_ERR_INVALID_STATE`, logged once) in an interrupt, with interrupts masked, with the scheduler
+  stopped or before the task runs; otherwise Proxy.
+- A waiting caller's own task notifications that arrive during the wait are given back after it. Past
+  `cfg::kFlashIoTimeoutMs` the device restarts with the reason given to `start()` (the task may still hold pointers
+  into the caller's stack).
+- Not routed: flash mapping (`esp_partition_mmap`, OTA, core dump; `check_flash_map`, unchanged) and direct
+  `esp_flash_*` / `spi_flash_*` calls, which `check_targets.py` allows only in listed files (below). The partition
+  table is read on the first `esp_partition_find*` call; on every product that is in `setup()` (internal stack).
+
+What each product adds:
+
+- `platformio.ini`: `${platform_common.build_flags}` in the `build_flags` of every firmware env (the five
+  `-Wl,--wrap=` flags). Without it the image does not link (`__real_esp_partition_*` undefined), and `check_targets.py`
+  names every env that lacks one.
+- `app_config.h`: `cfg::kTaskFlashIo` (`TaskSpec`, internal stack, `psram_stack` false; fixture `{"flash_io", 3 *
+  1024, 4, 0, false}`: priority above the PSRAM-stack tasks it serves) and `cfg::kFlashIoTimeoutMs` (`uint32_t`, below
+  `kWdtTimeoutMs`; fixture 2000: one 4 KB sector erase takes up to about 400 ms). Both are compile checks.
+- `platform_lists.h`: task `X(FlashIo, "flash_io", cfg::kTaskFlashIo.priority)` in `PLATFORM_TASKS`, restart reason
+  `X(FlashIo, "flash_io", Other)` in `PLATFORM_RESTART_REASONS`, and in `PLATFORM_KNOWN_STACKS`
+  `X(cfg::kTaskFlashIo.name, cfg::kTaskFlashIo.stack_bytes, board_model::flash_proxy(board::kSpec.chip,
+  cfg::kPsramStacks))`. Enumerator names are the product's choice; they are passed to `start()`.
+- `setup()`: right after `supervisor::early_init()` and before the first task with a PSRAM stack,
+  `if (flash_io::start(supervisor::Task::FlashIo, supervisor::RestartReason::FlashIo) && flash_io::kNeeded)
+  supervisor::expect_task(supervisor::Task::FlashIo);`.
+- `project_config.py`: `FLASH_DIRECT_ALLOWED`, dict `"<product path>" -> "<context>"` of the product's files that call
+  `esp_flash_*` or `spi_flash_*` directly (internal stacks only); `{}` when none. The tree's own files are listed in
+  `check_targets.py` (`_FLASH_DIRECT_ALLOWED`).
+- A task that should get a PSRAM stack on a plain ESP32 sets `psram_stack` in its `TaskSpec` and the product's
+  `cfg::kPsramStacks` is true for the board; on esp32 the SDK accepts it since panel.10
+  (`CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM`). Mapping calls, socket `connect()` and direct flash driver calls stay
+  off such a task (the existing checks).
+

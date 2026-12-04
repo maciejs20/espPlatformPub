@@ -141,7 +141,7 @@ void test_generic_more()
   }
 }
 
-// The zteBridge order: exactly to, text, ref on <prefix>/sms/send.
+// The zteBridge order: exactly to, text, ref on the fixed topic /internet/mc889/sms/send.
 void test_order_payload_and_topic()
 {
   const ContractSpec &spec = kZte;
@@ -149,7 +149,7 @@ void test_order_payload_and_topic()
   transport.start(spec, alert(3), "Fixture", false);
   TEST_ASSERT_FALSE(transport.poll(0, kT0, true, "/gw", s_port).has_value());
   TEST_ASSERT_EQUAL_UINT32(1, s_port.published.size());
-  TEST_ASSERT_EQUAL_STRING("/gw/sms/send", s_port.published[0].first.c_str());
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/send", s_port.published[0].first.c_str());
   TEST_ASSERT_EQUAL_STRING(
       ("{\"to\":\"ops\",\"text\":\"Fixture KRYT 1: 10:00 brak\",\"ref\":\"fix-" + std::to_string(kT0) + "-1\"}")
           .c_str(),
@@ -163,7 +163,41 @@ void test_contract_specs()
   TEST_ASSERT_FALSE(kGeneric.answer_always);
   TEST_ASSERT_TRUE(kZte.answer_always);
   TEST_ASSERT_EQUAL_STRING("p/notify/result", answer_topic(kGeneric, "p").c_str());
-  TEST_ASSERT_EQUAL_STRING("p/sms/sent", answer_topic(kZte, "p").c_str());
+  TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/sent", answer_topic(kZte, "p").c_str());
+}
+
+// The zteBridge topics are fixed (op. 2026-12-01): any prefix, also the product's and an empty one, is ignored for
+// the order and the answer; the generic contract keeps the prefix.
+void test_zte_topics_ignore_prefix()
+{
+  for (const char *prefix : { "esp-ep-display", "", "/internet/mc889", "gw" })
+  {
+    s_port = FakePort();
+    Transport transport("fix", 20);
+    transport.start(kZte, alert(1), "Fixture", false);
+    TEST_ASSERT_FALSE(transport.poll(0, kT0, true, prefix, s_port).has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, s_port.published.size());
+    TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/send", s_port.published[0].first.c_str());
+    TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/send", send_topic(kZte, prefix).c_str());
+    TEST_ASSERT_EQUAL_STRING("/internet/mc889/sms/sent", answer_topic(kZte, prefix).c_str());
+  }
+  TEST_ASSERT_EQUAL_STRING("esp-ep-display/notify", send_topic(kGeneric, "esp-ep-display").c_str());
+  TEST_ASSERT_EQUAL_STRING("esp-ep-display/notify/result", answer_topic(kGeneric, "esp-ep-display").c_str());
+}
+
+// is_answer_topic: the generic answer level at the end of any topic; the fixed zteBridge answer topic only with the
+// format compiled in; nothing else (a scene topic, the order topic, an empty topic).
+void test_is_answer_topic()
+{
+  TEST_ASSERT_TRUE(is_answer_topic("esp-ep-display/notify/result", &kZteFormat));
+  TEST_ASSERT_TRUE(is_answer_topic("/notify/result", nullptr));
+  TEST_ASSERT_TRUE(is_answer_topic("/internet/mc889/sms/sent", &kZteFormat));
+  TEST_ASSERT_FALSE(is_answer_topic("/internet/mc889/sms/sent", nullptr));
+  TEST_ASSERT_FALSE(is_answer_topic("/internet/mc889/sms/send", &kZteFormat));
+  TEST_ASSERT_FALSE(is_answer_topic("gw/sms/sent", &kZteFormat));
+  TEST_ASSERT_FALSE(is_answer_topic("home/weather/temp", &kZteFormat));
+  TEST_ASSERT_FALSE(is_answer_topic("notify/result", &kZteFormat));
+  TEST_ASSERT_FALSE(is_answer_topic("", &kZteFormat));
 }
 
 // make_ref: <slug>-<ms>-<n>, cut to 64 characters.
@@ -418,6 +452,8 @@ int main()
   RUN_TEST(test_generic_test_payload);
   RUN_TEST(test_generic_more);
   RUN_TEST(test_order_payload_and_topic);
+  RUN_TEST(test_zte_topics_ignore_prefix);
+  RUN_TEST(test_is_answer_topic);
   RUN_TEST(test_contract_specs);
   RUN_TEST(test_make_ref);
   RUN_TEST(test_parse_answer);

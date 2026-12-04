@@ -49,6 +49,7 @@ From this directory:
     python3 scripts/build/test_env_literals.py               # one script test (each test_*.py alone)
     python3 scripts/flash/test_flash.py                      # flashing checks, flash_args grammar, esptool lookup
     bash test/scripts/flash_set/run.sh                       # upload.sh of a flash set against a fake esptool
+    bash test/scripts/build_tiers/run.sh                     # build_all.sh --tier / --list env selection
 
 Release scanner, from a product: `python3 platform/scripts/build/scan_release.py --denylist <file> --all bin` (deny-list
 outside every repository, or in `ESP_RELEASE_DENYLIST`, else `../esp-release-denylist.txt`; `--elf` adds the local

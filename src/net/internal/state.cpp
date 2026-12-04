@@ -42,6 +42,8 @@ net_uplink::ApMode s_boot_ap = net_uplink::ApMode::Fallback;
 std::atomic<bool> s_service_mode{false};
 uint16_t s_phy_regs[kPhyRegCount] = {};
 bool s_phy_ok = false;
+std::atomic<uint32_t> s_phy_req_asked{0};
+std::atomic<uint32_t> s_phy_req_done{0};
 std::atomic<bool> s_phycfg_req{false};
 uint8_t s_phycfg = 0;
 bool s_phycfg_ok = false;

@@ -297,7 +297,9 @@ void count_previous_run(bool was_in_setup)
   char dump_task[kRtcNameCap] = {};
   uint32_t dump_crc = 0;
   const bool dump = read_coredump_culprit(dump_task, sizeof dump_task, dump_crc);
-  const bool dump_new = crash_escalation::dump_is_new(dump, dump_crc, s_rtc.last_dump_crc);
+  note_seen_images();
+  // A dump of an image that never ran here names no task of this run.
+  const bool dump_new = crash_escalation::dump_is_new(dump, dump_crc, s_rtc.last_dump_crc) && !s_core.foreign;
   if (dump)
   {
     s_rtc.last_dump_crc = dump_crc;

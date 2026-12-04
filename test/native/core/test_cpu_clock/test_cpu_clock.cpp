@@ -104,6 +104,29 @@ void test_mode_name_outside_enum()
   TEST_ASSERT_EQUAL_STRING("?", cpu_clock::mode_name(kOutside));
 }
 
+// Light sleep: off is always allowed, on only without an Ethernet interface (since 0.62.0).
+void test_light_sleep_allowed_table()
+{
+  TEST_ASSERT_TRUE(cpu_clock::light_sleep_allowed(true, false));
+  TEST_ASSERT_FALSE(cpu_clock::light_sleep_allowed(true, true));
+  TEST_ASSERT_TRUE(cpu_clock::light_sleep_allowed(false, false));
+  TEST_ASSERT_TRUE(cpu_clock::light_sleep_allowed(false, true));
+}
+
+// Without a mode the range is the start-up clock on both ends; with one it is that mode's range.
+void test_range_in_effect()
+{
+  const PmRange start = cpu_clock::range_in_effect(false, Mode::Auto, 160);
+  TEST_ASSERT_EQUAL_UINT16(160, start.min_mhz);
+  TEST_ASSERT_EQUAL_UINT16(160, start.max_mhz);
+  const PmRange set = cpu_clock::range_in_effect(true, Mode::Auto, 160);
+  TEST_ASSERT_EQUAL_UINT16(cpu_clock::kAutoMinMhz, set.min_mhz);
+  TEST_ASSERT_EQUAL_UINT16(cpu_clock::kAutoMaxMhz, set.max_mhz);
+  const PmRange fixed = cpu_clock::range_in_effect(true, Mode::Mhz80, 240);
+  TEST_ASSERT_EQUAL_UINT16(80, fixed.min_mhz);
+  TEST_ASSERT_EQUAL_UINT16(80, fixed.max_mhz);
+}
+
 // Runs every test of this file.
 int main(int, char **)
 {
@@ -116,5 +139,7 @@ int main(int, char **)
   RUN_TEST(test_mode_from_mhz_refuses_other_values);
   RUN_TEST(test_mode_name_of_each_mode);
   RUN_TEST(test_mode_name_outside_enum);
+  RUN_TEST(test_light_sleep_allowed_table);
+  RUN_TEST(test_range_in_effect);
   return UNITY_END();
 }

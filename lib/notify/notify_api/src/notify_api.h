@@ -299,7 +299,7 @@ std::string migrated_recipient(JsonObjectConst stored, const Keys &keys);
 web_session::Access route_access(RouteKind kind);
 // Writes the page member {windows, budget, recipientRequired, logEntries, channels, keys{...}, routes{status, catalog,
 // settings, test, check (only with channels)}} into `out`; with facts.zte also keys.mqttFormat and mqttFormats
-// [[value, option text], ...] (generic, then zte), without it neither.
+// [[value, option text], [value, option text, fixed order topic]] (generic, then zte), without it neither.
 void page_json(const PageFacts &facts, JsonObject out);
 // The head text `{"page":<page>,"settings":<settings>,` of two built objects.
 std::string head_text(JsonObjectConst page, JsonObjectConst settings);

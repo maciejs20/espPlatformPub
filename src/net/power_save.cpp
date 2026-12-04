@@ -1,5 +1,6 @@
 // Wi-Fi modem sleep of the net module: the power manager asks for it while the screen is off
-// (net::set_power_save(), any task); the net task decides the mode (lib/net/net_wifi_ps, never while the
+// (net::set_power_save(), any task), and automatic light sleep needs it while on (cpu_clock::light_sleep(), since
+// 0.62.0); the net task decides the mode (lib/net/net_wifi_ps, never while the
 // configuration AP runs) and calls the driver only when the mode changes or the interface restarted.  Without the
 // feature `wifi` there is no radio: the request is stored and nothing else happens.
 
@@ -12,6 +13,7 @@
 #include <atomic>
 
 #include "bsp/board.h"
+#include "core/cpu_clock.h"
 #include "core/log.h"
 #include "net_text.h"
 #include "net_wifi_ps.h"
@@ -60,7 +62,8 @@ esp_err_t set_radio_ps(power::WifiPsMode m)
 // Applies the wanted power save when it is not in effect (net task).
 void apply_if_needed()
 {
-  const power::WifiPsMode wanted = power::wifi_ps_mode(s_power_save_wanted.load(), s_ctx.ap_on);
+  const bool sleep = power::modem_sleep_wanted(s_power_save_wanted.load(), cpu_clock::light_sleep());
+  const power::WifiPsMode wanted = power::wifi_ps_mode(sleep, s_ctx.ap_on);
   if (!s_ps.needs_apply(wanted))
   {
     return;

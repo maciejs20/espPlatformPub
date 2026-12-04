@@ -20,6 +20,10 @@ enum class WifiPsMode : uint8_t
 // point is off (the AP needs the radio awake for its clients).
 WifiPsMode wifi_ps_mode(bool power_save_wanted, bool ap_active);
 
+// Modem sleep wanted (since 0.62.0): by the power manager's request or while automatic light sleep is on
+// (cpu_clock::set_light_sleep; the station must sleep between beacons for the chip to sleep).
+bool modem_sleep_wanted(bool power_save_request, bool light_sleep_on);
+
 // Change-only application of the Wi-Fi power save mode, owned by the net task (not thread-safe).
 // The radio starts without power save (`applied()` None, the start-up state of the net task).
 // A failed call is retried only after the wanted mode changes or the interface restarts, so a

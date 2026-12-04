@@ -13,6 +13,7 @@
 #include "net/internal/state.h"
 #include "net/internal/addr_text.h"
 #include "net_text.h"
+#include "net_phy.h"
 #include "phy_flap.h"
 
 #include <ETH.h>
@@ -199,8 +200,29 @@ void link::eth_phy_link_change(const uint16_t (&regs)[kPhyRegCount], bool up, ui
   }
 }
 
-// Reads the PHY registers 0-31 through esp_eth_ioctl(ETH_CMD_READ_PHY_REG); false before the driver started or on the
-// first failed read (logged once per failure streak).  Never called on a W5500 board, which has no such registers
+// One PHY register read; a read the EMAC refuses because the esp_eth link check holds the MDIO bus
+// (ESP_ERR_INVALID_STATE) is repeated after kPhyBusyPauseMs, as net_phy::retry_read() decides (Z-1024).  Returns the
+// result of the last attempt.  Net task.
+static esp_err_t read_phy_reg(uint8_t reg, uint32_t &value)
+{
+  // One MDIO frame takes about 30 us at 2.5 MHz: after 2 ms (at least one tick) the link check read has ended.
+  constexpr uint32_t kPhyBusyPauseMs = 2;
+  esp_err_t err = ESP_FAIL;
+  for (uint8_t attempt = 1;; ++attempt)
+  {
+    esp_eth_phy_reg_rw_data_t cmd{reg, &value};
+    err = esp_eth_ioctl(ETH.handle(), ETH_CMD_READ_PHY_REG, &cmd);
+    if (!net_phy::retry_read(err == ESP_ERR_INVALID_STATE, attempt))
+    {
+      return err;
+    }
+    vTaskDelay(pdMS_TO_TICKS(kPhyBusyPauseMs));
+  }
+}
+
+// Reads the PHY registers 0-31 through esp_eth_ioctl(ETH_CMD_READ_PHY_REG), a register refused on a busy MDIO bus
+// once more (read_phy_reg(), Z-1024); false before the driver started or on the first failed register (logged once
+// per failure streak).  Never called on a W5500 board, which has no such registers
 // (net.cpp kPhyReadable, Z-858).  Net task.
 bool link::eth_read_phy(uint16_t (&out)[kPhyRegCount])
 {
@@ -212,8 +234,7 @@ bool link::eth_read_phy(uint16_t (&out)[kPhyRegCount])
   for (uint8_t reg = 0; reg < kPhyRegCount; ++reg)
   {
     uint32_t value = 0;
-    esp_eth_phy_reg_rw_data_t cmd{reg, &value};
-    const esp_err_t err = esp_eth_ioctl(ETH.handle(), ETH_CMD_READ_PHY_REG, &cmd);
+    const esp_err_t err = read_phy_reg(reg, value);
     if (err != ESP_OK)
     {
       if (!s_read_failed_logged)

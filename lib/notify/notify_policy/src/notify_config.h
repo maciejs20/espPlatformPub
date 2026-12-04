@@ -34,8 +34,8 @@ inline constexpr uint16_t kOwnerPassMaxMs = 1000;
 inline constexpr std::size_t kRefSlugMax = 20;
 
 // The MQTT contract (sms-alerts.md §Transport): the generic notification (`<prefix>/notify`) or the zteBridge order
-// (`<prefix>/sms/send`), allowed only for the operator's own home projects. A user setting since 0.49.0;
-// Config::contract is its default. ZteOrder takes effect only with Config::zte set (since 0.51.0).
+// (fixed `/internet/mc889/sms/send` since 0.59.0), allowed only for the operator's own home projects. A user setting
+// since 0.49.0; Config::contract is its default. ZteOrder takes effect only with Config::zte set (since 0.51.0).
 enum class Contract : uint8_t
 {
   Generic,

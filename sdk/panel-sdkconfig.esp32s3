@@ -33,3 +33,16 @@ CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 # 148 KB/s at a 39 ms round trip; the buffers come from PSRAM (CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP).
 CONFIG_LWIP_TCP_WND_DEFAULT=11520
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11488
+# Package .7 (op. 2026-12-01): idle task stack at the ESP-IDF default 1536 B instead of the base 1024 B. A device
+# with the end-of-stack watchpoint stopped in IDLE0 (DebugException) during a long display repair; measured idle
+# headroom 156 B (IDLE0) and 164 B (IDLE1): the task switch runs on the idle stack on top of the idle hooks (task
+# watchdog, esp_pm_impl_waiti with power management and its profiling on). Costs 512 B internal RAM per core.
+CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1536
+# Package .8 (op. 2026-12-04): 802.11r Fast BSS Transition in the station supplicant (esp_wifi/Kconfig:724; its old
+# name CONFIG_WPA_11R_SUPPORT follows it in sdkconfig only, a rename alias without a sdkconfig.h define). Inert until a
+# station config sets ft_enabled: the platform sets it only when the product turns fast transition on
+# (net::set_fast_transition). 802.11k/v stay off: a BTM request would clear a pinned BSSID.
+CONFIG_ESP_WIFI_11R_SUPPORT=y
+# Package .8 (op. 2026-12-04): FreeRTOS tickless idle, the condition for automatic light sleep. Inert while
+# esp_pm_configure gets light_sleep_enable=false, the platform default; cpu_clock::set_light_sleep turns it on.
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=y

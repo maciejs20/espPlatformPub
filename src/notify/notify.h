@@ -7,9 +7,9 @@
 // may be made.
 //
 // Threads: init() and start_https() in the start task before the owner task runs; pass(), on_answer() and https_hook()
-// only in the owner task (its stack may write flash); answer_topic(), settings_generation(), warning_count(),
-// warnings_json(), stored_json() from any task; save_settings(), replace_settings(), request_test(), copy_status(),
-// settings_copy() and add_listener() from httpd.
+// only in the owner task (its stack may write flash); answer_topic(), answer_message(), settings_generation(),
+// warning_count(), warnings_json(), stored_json() from any task; save_settings(), replace_settings(), request_test(),
+// copy_status(), settings_copy() and add_listener() from httpd.
 
 #include <ArduinoJson.h>
 
@@ -50,6 +50,10 @@ void on_answer(std::string_view payload);
 // Writes the answer topic the owner subscribes on every connect before any send; returns its length, 0 (with `out`
 // empty) when no answer is awaited, -1 when it does not fit or the settings lock stayed busy. Any task.
 int answer_topic(char *out, std::size_t capacity);
+// Whether an MQTT message on `topic` is a notifier answer (`.../notify/result`, or the fixed zteBridge answer topic in
+// a private build), so the product hands it to on_answer() and not to its own inputs. Constants only, any task (also
+// the MQTT client's event handler).
+bool answer_message(std::string_view topic);
 // Changes with every saved settings change; the owner reconnects when the answer topic changed. Any task.
 uint32_t settings_generation();
 

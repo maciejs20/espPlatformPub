@@ -143,6 +143,10 @@ struct CoreDumpInfo
   std::atomic<bool> present{false};
   size_t addr = 0;
   size_t size = 0;
+  // The dump's app SHA (crash_escalation::kShaLen hex, "" unknown) and whether no image seen under this product wrote
+  // it; both written in early_init() only.
+  char sha[crash_escalation::kShaLen + 1] = {};
+  bool foreign = false;
 };
 
 extern esp_reset_reason_t s_reset_reason;
@@ -217,6 +221,8 @@ crash_escalation::Restart restart_class(RestartReason r);
 crash_escalation::Counters counters_from_rtc();
 void counters_to_rtc(const crash_escalation::Counters &c);
 bool read_coredump_culprit(char *task, size_t cap, uint32_t &crc);
+// Sets s_core.foreign from the images seen under this product and records the running image (NVS plat_img).
+void note_seen_images();
 
 void heap_watchdog(uint32_t now);
 void sample_wall_clock();

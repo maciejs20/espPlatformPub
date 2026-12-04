@@ -5,8 +5,8 @@
 // 17 Mode Control/Status, 26 Symbol Error Counter, 29 Interrupt Source Flag, 31 PHY Special Control/Status).  From one
 // read of the 32 registers it names the state the PHY is in after the link went down (its own power-down, isolate,
 // loopback or reset; a remote fault; no signal on the cable; a signal without a link) and writes the registers that
-// tell these apart as one log text.  The net task reads the registers once per link change (src/net/net.cpp); this
-// library only decodes them.
+// tell these apart as one log text.  The net task reads the registers once per link change and on request
+// (src/net/net.cpp, Z-1024); this library only decodes them and holds the pure decisions of that read.
 //
 // Pure logic, no hardware and no shared state: callable from any task.
 
@@ -67,5 +67,24 @@ bool format_regs(const std::uint16_t (&regs)[kRegCount], char *out, std::size_t 
 
 // Bytes format_regs() needs at most, with the NUL.
 constexpr std::size_t kRegsTextCap = 85;
+
+// Reads of one register before a refusal counts (Z-1024): the esp_eth link check (esp_timer task, every 2 s) reads
+// the PHY without a lock shared with other readers, and the internal EMAC refuses a read that finds the MDIO bus busy
+// at entry (ESP_ERR_INVALID_STATE, "phy is busy").  One more read after a short pause gets past such a collision.
+constexpr std::uint8_t kReadAttempts = 2;
+
+// True when the read of one register is repeated: the previous attempt (`attempt`, from 1) was refused because the
+// MDIO bus was busy (`busy`) and fewer than kReadAttempts attempts were made.  Any other refusal is final.
+constexpr bool retry_read(bool busy, std::uint8_t attempt)
+{
+  return busy && attempt < kReadAttempts;
+}
+
+// True when the on-demand read asked as number `asked` is answered: the net task finished read number `done` (counters
+// that wrap; a read finished at or after the request answers it).
+constexpr bool request_answered(std::uint32_t done, std::uint32_t asked)
+{
+  return static_cast<std::int32_t>(done - asked) >= 0;
+}
 
 } // namespace net_phy
